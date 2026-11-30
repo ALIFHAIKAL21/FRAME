@@ -8,6 +8,13 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 
 > **Ringkasan 30 Detik:** Input `64 bar × 15 fitur stasioner` diproses paralel oleh **MOMENT** (arah) dan **Mamba** (anti-trap). Sinyal hanya diteruskan jika MOMENT percaya diri **dan** Mamba menyatakan aman dari trap, lalu dikawal oleh manajemen risiko & OMS deterministik.
 
+> [!WARNING]
+> **DISCLAIMER & CATATAN PENTING**
+> - **Status Riset & Pengembangan:** Proyek ini merupakan sistem riset *Machine Learning* yang **masih dalam tahap pengembangan** (belum lulus seluruh *Scientific Gates* produksi; lihat [Bab 6](#6-hasil-evaluasi--score-akhir-checkpoint-terbaik)).
+> - **Bukan Nasihat Investasi:** Seluruh kode, sinyal AI, maupun hasil simulasi/backtest **bukan** ajakan, rekomendasi, atau nasihat keuangan/investasi.
+> - **Risiko Sepenuhnya pada Trader:** Trading XAU/USD (*Gold*) berisiko tinggi dan hasil historis tidak menjamin performa masa depan. Seluruh keputusan serta risiko keuntungan/kerugian ditanggung sepenuhnya oleh pengguna—wajib uji di **Akun Demo / Paper Trading** terlebih dahulu.
+> - **Keamanan Akses:** Segera ubah PIN/password default dan simpan kredensial pribadi (API, Telegram, Database) hanya di file `.env` lokal sebelum penggunaan serius.
+
 ---
 
 ### Navigasi Cepat
@@ -67,7 +74,7 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 - **Feed Otomatis:** Aplikasi otomatis menyambung ke `MT5 Native` (jika terminal MT5 terbuka & login) → fallback ke `Yahoo Finance (GC=F)` → fallback ke `Market Emulator`, sehingga grafik real-time dan sinyal AI tetap aktif tanpa akun broker.
 - **Urutan Operasional Aman:**
   1. Atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih.
-  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5, lalu klik **`TEST MT5 CONNECTION`**.
+  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5 (**disarankan Akun Demo/Paper terlebih dahulu**), lalu klik **`TEST MT5 CONNECTION`**.
   3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci parameter risiko.
   4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mengaktifkan pemindaian sinyal & eksekusi otomatis (secara default aplikasi mulai dalam status aman `STANDBY`).
   5. Gunakan **`EMERGENCY CLOSE ALL POSITIONS`** kapan saja untuk menutup seluruh posisi aktif seketika.
