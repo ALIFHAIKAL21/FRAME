@@ -1,4 +1,4 @@
-# XAU Deep Sniper (FLOWDEV FRAME) — Dual-Brain Time-Series ML System
+# FRAME (FLOWDEV RECURENT ALGORITMIC TRADE ENGINE)
 
 Aplikasi desktop trading kuantitatif dan riset **Deep Learning Time-Series** untuk pasangan **XAU/USD (Gold)** timeframe **30 menit (M30)**.
 
