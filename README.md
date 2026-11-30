@@ -271,18 +271,79 @@ flowchart TD
 
 ---
 
-## Quick Start — Menjalankan Desktop Cockpit
+## 6. Instalasi & Setup (`Installation`)
 
-1. **Buat virtual environment & install dependencies:**
+### 6.1 Prasyarat Sistem
+- **Sistem Operasi:** Windows 10 / 11 (direkomendasikan untuk launcher `.bat` dan integrasi terminal `MetaTrader5`).
+- **Python:** Python `3.11+` (diverifikasi berjalan normal pada `Python 3.14.2`).
+- **Koneksi & Ruang Disk:** ~3 GB ruang kosong dan koneksi internet saat startup pertama untuk mengunduh backbone `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (~1.3 GB cache HuggingFace sekali unduh).
+- **MetaTrader 5 (Opsional):** Hanya diperlukan jika ingin mengambil feed broker MT5 atau mengeksekusi order live. Tanpa MT5, Desktop Cockpit tetap bisa berjalan penuh memakai feed **Yahoo Finance / Emulator** dan **Causal Backtest**.
+
+### 6.2 Langkah Instalasi (Step-by-Step)
+1. **Clone repository & masuk ke folder proyek:**
+   ```powershell
+   git clone https://github.com/ALIFHAIKAL21/FRAME.git
+   cd FRAME
+   ```
+2. **Buat virtual environment bernama `.venv`:**
+   *(Wajib `.venv` karena [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) dan [`Install_FRAME.bat`](Install_FRAME.bat) memanggil `.venv\Scripts\python.exe`.)*
    ```powershell
    python -m venv .venv
    .venv\Scripts\python.exe -m pip install --upgrade pip
+   ```
+3. **Install seluruh dependencies Desktop Cockpit:**
+   ```powershell
    .venv\Scripts\pip.exe install -r requirements.txt
    ```
-2. **Jalankan Desktop Cockpit:**
+   > **Pengguna GPU NVIDIA (Opsional):** Jika ingin inferensi CUDA lebih cepat, install PyTorch CUDA sebelum atau sesudah langkah di atas:
+   > `.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126`
+4. **(Opsional) Pre-download Cache Backbone MOMENT:**
+   Agar startup aplikasi pertama lebih cepat, unduh cache HuggingFace lebih dulu lewat terminal:
    ```powershell
-   .\START_DESKTOP_COCKPIT.bat
+   .venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('AutonLab/MOMENT-1-large'); snapshot_download('google/flan-t5-large')"
    ```
-   *(Atau jalankan `.venv\Scripts\python.exe FRAME.py`.)*
-   - Pada startup pertama Tab **Live Trader**, backbone `AutonLab/MOMENT-1-large` akan otomatis diunduh dari HuggingFace Hub lalu digabungkan dengan bobot ringan `moment_fold4.pt` (`13.2 MB`) & `mamba_fold4.pt` (`1.26 MB`).
-   - Tab **Causal Backtest** langsung siap dijalankan menggunakan dataset `xauusd_m30_labeled_15ch_98k.parquet` dan tensor prediksi Fold 4 di folder `checkpoints/`.
+5. **(Opsional) Konfigurasi `.env` & Shortcut Desktop:**
+   - Buat file `.env` di root proyek jika ingin menimpa kredensial login default (`FLOWDEV_MASTER_USER`, `FLOWDEV_MASTER_PASS`, `FLOWDEV_MASTER_PIN`), koneksi database (`DATABASE_URL`), atau notifikasi Telegram.
+   - Jalankan [`Install_FRAME.bat`](Install_FRAME.bat) jika ingin membuat ikon executable `FRAME.exe` dan shortcut Desktop Windows.
+
+---
+
+## 7. Panduan Pengguna Desktop Cockpit (`User Guide`)
+
+### 7.1 Meluncurkan Aplikasi & Login Gatekeeper
+1. Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau ketik `.venv\Scripts\python.exe FRAME.py`).
+2. Saat dialog **Operator Authentication** ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) muncul, pilih mode akses:
+   - **Full Control (`MASTER_TRADER`):** Masukkan Quick PIN **`789012`** *(atau tab Full Login: `alifhaikal` / `sniper2026!`)*.
+   - **Read-Only (`AUDITOR_VIEWER`):** Masukkan Quick PIN **`123456`** *(catatan: tombol `EXECUTE SIMULATION` dan kontrol trading live dinonaktifkan pada mode Auditor)*.
+
+### 7.2 Menggunakan Tab 0 — `LIVE TRADER`
+- **Feed Otomatis:** Aplikasi otomatis menyambung ke `MT5 Native` (jika terminal MT5 terbuka & login) → fallback ke `Yahoo Finance (GC=F)` → fallback ke `Market Emulator`, sehingga grafik real-time dan sinyal AI tetap aktif tanpa akun broker.
+- **Urutan Operasional Aman:**
+  1. Atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih.
+  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5, lalu klik **`TEST MT5 CONNECTION`**.
+  3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci parameter risiko.
+  4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mengaktifkan pemindaian sinyal & eksekusi otomatis (secara default aplikasi mulai dalam status aman `STANDBY`).
+  5. Gunakan **`EMERGENCY CLOSE ALL POSITIONS`** kapan saja untuk menutup seluruh posisi aktif seketika.
+
+### 7.3 Menggunakan Tab 1 — `CAUSAL BACKTEST`
+1. Pilih **Period Scope** (tahun `2023–2026` atau rentang bulan), **Initial Capital**, **Position Sizing Mode** (`Dual-Mode Comparison`, `Dynamic Compounding`, atau `Flat 0.01 Lot`), serta **Opportunity Strategy Profile**:
+   - `Medallion Dual-Stream` *(Default — kombinasi Anchor MOMENT+Mamba dengan LightGBM SMC Scalper)*.
+   - `Ultra-Institutional Baseline` *(Mode murni Dual-Brain MOMENT+Mamba)*.
+2. Klik **`EXECUTE SIMULATION`**.
+3. Tinjau hasil di 5 tab kanan: **`PERFORMANCE ANALYTICS`** (kurva ekuitas), **`TRADINGVIEW INSPECTOR`** (plot entry/SL/TP per candle), **`MONTHLY BREAKDOWN`**, **`TRADE JOURNAL`** *(double-click baris trade untuk langsung lompat ke candle-nya)*, dan **`SYSTEM DIAGNOSTICS`**.
+4. Klik **`EXPORT REPORT (JSON / PNG)`** jika ingin menyimpan laporan hasil simulasi.
+
+### 7.4 Troubleshooting Singkat
+- **Aplikasi gagal terbuka / langsung tertutup:** Periksa detail stack trace di `logs/frame_crash.log` atau `logs/faulthandler.log`.
+- **Sinyal AI belum muncul di beberapa detik awal:** Model `MOMENT-1-large` sedang dimuat/diunduh di *background thread* agar UI tidak macet; tunggu hingga log/badge status selesai inisialisasi.
+- **Muncul pesan *"FRAME Sedang Berjalan (24/7 Active)"*:** Menutup jendela utama akan meminimalkan aplikasi ke **System Tray Windows** (ikon dekat jam taskbar) untuk menjaga sesi background; klik ikon tray untuk membukanya lagi.
+- **Tombol `EXECUTE SIMULATION` tidak bisa diklik:** Pastikan Anda login menggunakan PIN **`789012`** (`MASTER_TRADER`), bukan PIN Auditor (`123456`).
+
+```mermaid
+flowchart LR
+    S1["1. Clone Repo & Buat .venv"] --> S2["2. pip install -r requirements.txt"]
+    S2 --> S3["3. Jalankan START_DESKTOP_COCKPIT.bat"]
+    S3 --> S4["4. Login Gatekeeper (PIN 789012 = Full Control)"]
+    S4 --> T0["Tab 0: LIVE TRADER -> Lock Config -> Arm Agent"]
+    S4 --> T1["Tab 1: CAUSAL BACKTEST -> Pilih Periode/Profil -> EXECUTE SIMULATION"]
+```

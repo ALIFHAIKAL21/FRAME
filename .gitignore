@@ -56,7 +56,7 @@ checkpoints/pwf_cv/*
 *.lock
 data/processed/*
 
-# Allow ONLY minimal Desktop Cockpit models, predictions & dataset (< 35 MB total)
+# Allow ONLY minimal Desktop Cockpit models, predictions & dataset (< 50 MB total)
 !checkpoints/pwf_cv_2018/
 !checkpoints/pwf_cv_2018/moment_fold4.pt
 !checkpoints/pwf_cv_2018/mamba_fold4.pt
@@ -65,3 +65,5 @@ data/processed/*
 !checkpoints/predictions_lgbm_smc_98k.npy
 !checkpoints/lgbm_smc_sniper_dual_expert.joblib
 !data/processed/xauusd_m30_labeled_15ch_98k.parquet
+!data/processed/xauusd_m30_clean.parquet
+!data/processed/xauusd_m30_smc_labeled.parquet
