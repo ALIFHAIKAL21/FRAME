@@ -13,6 +13,14 @@ app_root = pathlib.Path(__file__).resolve().parent
 if str(app_root) not in sys.path:
     sys.path.insert(0, str(app_root))
 
+# Ensure Windows Taskbar displays the custom FRAME icon instead of Python's default icon
+if sys.platform == "win32":
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FLOWDEV.FRAME.DesktopTerminal.1")
+    except Exception:
+        pass
+
 from PySide6.QtCore import Qt, QCoreApplication
 QCoreApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
 

@@ -446,6 +446,9 @@ def run_frame_app():
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("FRAME")
     app.setOrganizationName("FLOWDEV")
+    icon_file = project_root / "assets" / "frame_icon.ico"
+    if icon_file.exists():
+        app.setWindowIcon(QIcon(str(icon_file)))
 
     if not _check_and_acquire_lock():
         # Try once more to signal the existing window
