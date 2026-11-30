@@ -32,8 +32,19 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 ---
 
 ### Navigasi Cepat
+- **Visual:** [Showcase Aplikasi](#showcase-aplikasi-desktop-cockpit)
 - **Bagian I — Panduan Pengguna:** [1. Instalasi & Setup](#1-instalasi--setup) · [2. Panduan Pengguna Desktop Cockpit](#2-panduan-pengguna-desktop-cockpit)
 - **Bagian II — Metodologi Machine Learning:** [3. Dataset, Labeling & Splitting](#3-dataset-preprocessing-labeling--splitting) · [4. Algoritma Machine Learning](#4-algoritma-machine-learning-dibahas-satu-per-satu) · [5. Metode Training](#5-metode-training-per-model) · [6. Hasil Evaluasi & Score Akhir](#6-hasil-evaluasi--score-akhir-checkpoint-terbaik) · [7. Penyatuan Sistem End-to-End](#7-gambaran-keseluruhan-pipeline-end-to-end-integration)
+
+---
+
+## Showcase Aplikasi (Desktop Cockpit)
+
+<div align="center">
+  <img src="assets/showcase.png" alt="FRAME Desktop Cockpit — Live Trader & Dual-Brain Neural Diagnostic" width="900" />
+  <br />
+  <sub><b>Tampilan Utama Desktop Cockpit (Tab <code>LIVE TRADER</code>):</b> Integrasi Feed MT5 Native real-time, kontrol konfigurasi risiko & OMS 4-tahap, serta panel <i>System Diagnostic // Neural Brain</i> (probabilitas arah <code>MOMENT-1-large</code>, skor risiko trap <code>Micro-BiMamba4TS</code>, dan fitur SMC/teknikal).</sub>
+</div>
 
 ---
 
