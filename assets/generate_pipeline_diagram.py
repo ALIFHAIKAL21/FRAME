@@ -221,8 +221,8 @@ def main():
     rounded_box(ax, 10.0, 116.6, 80.0, 9.2, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 12.2, 118.4, 6.4, 5.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.8, zorder=4)
     draw_icon_candlestick(ax, 15.4, 121.2, s=1.45, color=NAVY)
-    ax.text(21.0, 122.6, "Data Pasar XAU/USD (Timeframe M30)", ha="left", va="center", fontsize=14.0, fontweight="bold", color=NAVY)
-    ax.text(21.0, 119.4, "• 64 candle harga & volume terbaru    • Kalender berita ekonomi High-Impact", ha="left", va="center", fontsize=11.5, color=SLATE)
+    ax.text(21.0, 122.6, "Data Pasar XAU/USD (Timeframe M30 — Murni Teknikal)", ha="left", va="center", fontsize=13.8, fontweight="bold", color=NAVY)
+    ax.text(21.0, 119.4, "• 64 candle harga & volume terbaru    • 15 fitur teknikal & struktur pasar (H4 + M30)", ha="left", va="center", fontsize=11.3, color=SLATE)
 
     # ------------------------------------------------------------------
     # STAGE 2: FITUR SPESIFIK PER MODEL (y=86.2 .. 111.0)
@@ -268,8 +268,8 @@ def main():
     rounded_box(ax, 5.2, 57.0, 43.2, 19.8, facecolor=CARD_BG, edgecolor=NAVY, lw=2.2, radius=1.2)
     rounded_box(ax, 7.0, 70.6, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_network(ax, 9.6, 72.9, s=1.25, color=NAVY)
-    ax.text(13.6, 73.8, "Model 1: MOMENT", ha="left", va="center", fontsize=13.8, fontweight="bold", color=NAVY)
-    ax.text(13.6, 71.4, "Transformer Penentu Arah", ha="left", va="center", fontsize=11.0, color=SLATE_MUTED)
+    ax.text(13.6, 73.8, "Model 1: MOMENT + LoRA", ha="left", va="center", fontsize=13.4, fontweight="bold", color=NAVY)
+    ax.text(13.6, 71.4, "Transformer + LoRA (r=16) Penentu Arah", ha="left", va="center", fontsize=10.8, color=SLATE_MUTED)
     ax.text(
         26.8, 65.6,
         "Membaca pola konteks 64 bar untuk menilai\narah tren & potensi target (1R / 2R).",
@@ -282,8 +282,8 @@ def main():
     rounded_box(ax, 51.6, 57.0, 43.2, 19.8, facecolor=CARD_BG, edgecolor=TEAL, lw=2.2, radius=1.2)
     rounded_box(ax, 53.4, 70.6, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_wave(ax, 56.0, 72.9, s=1.25, color=TEAL)
-    ax.text(60.0, 73.8, "Model 2: Mamba", ha="left", va="center", fontsize=13.8, fontweight="bold", color=TEAL)
-    ax.text(60.0, 71.4, "Detektor Jebakan Harga", ha="left", va="center", fontsize=11.0, color=SLATE_MUTED)
+    ax.text(60.0, 73.8, "Model 2: BiMamba SSM", ha="left", va="center", fontsize=13.4, fontweight="bold", color=TEAL)
+    ax.text(60.0, 71.4, "Selective State Space Detektor Jebakan", ha="left", va="center", fontsize=10.8, color=SLATE_MUTED)
     ax.text(
         73.2, 65.6,
         "Melacak dinamika momentum maju-mundur\nuntuk mendeteksi jebakan balik arah (1–2 bar).",
@@ -304,8 +304,8 @@ def main():
     ax.text(21.0, 44.3, "Gerbang Validasi & Anti-Trap", ha="left", va="center", fontsize=14.0, fontweight="bold", color=AMBER)
     ax.text(
         21.0, 40.3,
-        "• Lolos hanya jika keyakinan arah cukup kuat & risiko trap Mamba rendah\n"
-        "• Blokir transaksi saat jadwal berita High-Impact & di luar sesi likuid",
+        "• Lolos hanya jika keyakinan MOMENT kuat & risiko trap BiMamba rendah\n"
+        "• Filter teknikal tambahan: cek tren makro EMA200 & jam sesi likuid",
         ha="left", va="center", fontsize=11.3, color=SLATE, linespacing=1.45,
     )
 
@@ -342,7 +342,7 @@ def main():
     ax.text(73.2, 13.8, "HOLD (TAHAN)", ha="center", va="center", fontsize=15.0, fontweight="bold", color=RED_VETO)
     ax.text(
         73.2, 8.4,
-        "Tidak Membuka Posisi (Standby)\nKarena sinyal arah lemah, trap terdeteksi,\natau masuk zona blackout berita.",
+        "Tidak Membuka Posisi (Standby)\nKarena sinyal arah lemah, trap terdeteksi,\natau kondisi sesi/tren tidak aman.",
         ha="center", va="center", fontsize=11.3, color=SLATE, linespacing=1.45,
     )
 

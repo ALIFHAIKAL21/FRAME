@@ -132,99 +132,99 @@ def stage_zone(ax, y_bottom, y_top, pill_text, pill_color):
 # ==============================================================================
 def build_data_labeling():
     fig, ax = init_canvas(
-        "FRAME — PERSIAPAN DATA & PEMBAGIAN UJI",
-        "1. Bersihkan Data  →  2. Ubah ke Pola Relatif  →  3. Buat Kunci Jawaban  →  4. Bagi Waktu Latih & Uji",
+        "FRAME — PERSIAPAN DATA & PWF-CV SPLITTING",
+        "1. Cleaning Data M30  →  2. 15 Fitur Scale-Free (Teknikal)  →  3. Labeling Terpisah  →  4. PWF-CV",
         ylim_top=146, fig_h=16.5,
     )
 
     # Stage 1: Clean Market Data
-    stage_zone(ax, 118.5, 134.0, "1. BERSIHKAN DATA PASAR", NAVY)
+    stage_zone(ax, 118.5, 134.0, "1. CLEANING DATA PASAR MENTAH", NAVY)
     rounded_box(ax, 5.2, 120.2, 89.6, 9.6, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.2, 122.2, 6.2, 5.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.8, zorder=4)
     draw_icon_candlestick(ax, 10.3, 125.0, s=1.4, color=NAVY)
-    ax.text(15.6, 127.0, "99,000 Candle Emas M30 (2018–2026) + 273 Jadwal Berita Besar", ha="left", va="center", fontsize=13.2, fontweight="bold", color=NAVY)
+    ax.text(15.6, 127.0, "99,000 Candle Emas XAU/USD M30 (2018–2026 UTC)", ha="left", va="center", fontsize=13.2, fontweight="bold", color=NAVY)
     ax.text(
         15.6, 123.1,
-        "• Buang candle libur akhir pekan dan tandai jam sepi/spread lebar (21:00–22:00 UTC)\n"
-        "• Tandai jam berita besar dan rapikan 4 titik data rusak agar urutan waktu tetap utuh",
-        ha="left", va="center", fontsize=11.0, color=SLATE, linespacing=1.42,
+        "• Buang bar libur akhir pekan dan tandai jam spread lebar (Rollover Quarantine 21:00–22:00 UTC)\n"
+        "• Rapikan 4 titik lonjakan rusak (Bad-Tick Clamping) tanpa memutus urutan waktu candle",
+        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.42,
     )
 
-    # Stage 2: Convert Prices to Fair Relative Numbers
-    stage_zone(ax, 95.5, 114.5, "2. UBAH HARGA KE POLA RELATIF", TEAL)
+    # Stage 2: Convert Prices to Fair Scale-Free Technical Features
+    stage_zone(ax, 95.5, 114.5, "2. FITUR SCALE-FREE (MURNI TEKNIKAL)", TEAL)
     rounded_box(ax, 5.2, 97.2, 89.6, 13.0, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
     rounded_box(ax, 7.2, 103.6, 6.2, 5.2, facecolor=TEAL_SOFT, edgecolor="none", radius=0.8, zorder=4)
     draw_icon_layers(ax, 10.3, 106.2, s=1.35, color=TEAL)
-    ax.text(15.6, 107.6, "15 Ciri Pergerakan yang Adil di Semua Tahun (98,873 Candle Siap Pakai)", ha="left", va="center", fontsize=13.0, fontweight="bold", color=TEAL)
-    ax.text(15.6, 104.8, "Harga dolar asli (USD 1,160–5,598) tidak dipakai mentah agar pola 2018 cocok dengan 2026", ha="left", va="center", fontsize=10.8, color=SLATE_MUTED)
+    ax.text(15.6, 107.6, "15 Channel Scale-Free (98,873 Bar Siap Pakai) — Zero Raw Price", ha="left", va="center", fontsize=12.8, fontweight="bold", color=TEAL)
+    ax.text(15.6, 104.8, "Harga dinormalkan ke EMA-64 & ATR-64 agar pola tahun 2018 (USD 1,160) setara dengan 2026 (USD 5,598)", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         7.5, 100.0,
-        "Isi 15 Ciri: posisi harga vs rata-rata, volume, tren besar H4, Order Block & momentum",
-        ha="left", va="center", fontsize=11.0, color=SLATE,
+        "100% Teknikal & SMC: OHLC Normal, Volume Z-Score, SMA 9×21, SMI, Order Block, Liquidity Sweep & Tren H4",
+        ha="left", va="center", fontsize=10.7, color=SLATE,
     )
 
     # Stage 3: Separate Answer Labels per Model
-    stage_zone(ax, 56.5, 91.5, "3. BUAT KUNCI JAWABAN (LABEL) TERPISAH", NAVY)
+    stage_zone(ax, 56.5, 91.5, "3. LABELING TERPISAH PER MODEL", NAVY)
 
     # Left: Label MOMENT
     rounded_box(ax, 5.2, 58.3, 43.2, 29.0, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.0, 80.9, 5.2, 4.8, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_grid(ax, 9.6, 83.3, s=1.25, color=NAVY)
-    ax.text(13.6, 84.3, "Label Model 1: MOMENT", ha="left", va="center", fontsize=13.2, fontweight="bold", color=NAVY)
-    ax.text(13.6, 81.9, "Lihat 16 Candle Ke Depan (8 Jam)", ha="left", va="center", fontsize=10.8, color=SLATE_MUTED)
+    ax.text(13.6, 84.3, "Triple Barrier Method (5 Kelas)", ha="left", va="center", fontsize=12.6, fontweight="bold", color=NAVY)
+    ax.text(13.6, 81.9, "Label Model 1: MOMENT (16 Bar / 8 Jam)", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         7.2, 72.8,
-        "• Hitung peluang profit (1R / 2R) & batas rugi\n"
-        "• Sudah dipotong spread & komisi broker\n"
+        "• Hitung peluang target TP (1R/2R) vs SL ATR\n"
+        "• Net-of-cost (potong spread & komisi broker)\n"
         "• Jika ragu / kena SL dulu → anggap HOLD",
-        ha="left", va="center", fontsize=11.0, color=SLATE, linespacing=1.55,
+        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.55,
     )
     rounded_box(ax, 7.2, 60.2, 39.2, 4.6, facecolor=NAVY_SOFT, edgecolor=NAVY, lw=1.2, radius=0.7, zorder=4)
-    ax.text(26.8, 62.5, "Hasil: HOLD, BUY (1R/2R), atau SELL (1R/2R)", ha="center", va="center", fontsize=10.5, fontweight="bold", color=NAVY, zorder=6)
+    ax.text(26.8, 62.5, "Kelas: HOLD, BUY (1R/2R), atau SELL (1R/2R)", ha="center", va="center", fontsize=10.4, fontweight="bold", color=NAVY, zorder=6)
 
     # Right: Label Mamba
     rounded_box(ax, 51.6, 58.3, 43.2, 29.0, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
     rounded_box(ax, 53.4, 80.9, 5.2, 4.8, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_sliders(ax, 56.0, 83.3, s=1.25, color=TEAL)
-    ax.text(60.0, 84.3, "Label Model 2: Mamba", ha="left", va="center", fontsize=13.2, fontweight="bold", color=TEAL)
-    ax.text(60.0, 81.9, "Lihat 2 Candle Ke Depan (1 Jam)", ha="left", va="center", fontsize=10.8, color=SLATE_MUTED)
+    ax.text(60.0, 84.3, "Directional Trap Label (2 Kelas)", ha="left", va="center", fontsize=12.6, fontweight="bold", color=TEAL)
+    ax.text(60.0, 81.9, "Label Model 2: Mamba (2 Bar / 1 Jam)", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         53.6, 72.8,
-        "• Cek apakah harga barusan langsung\n"
-        "  berbalik tajam menjebak trader\n"
-        "• Beri bobot ekstra saat pasar sedang liar",
-        ha="left", va="center", fontsize=11.0, color=SLATE, linespacing=1.55,
+        "• Deteksi harga barusan langsung berbalik\n"
+        "  tajam menjebak trader (Bull / Bear Trap)\n"
+        "• Beri bobot ekstra saat volatilitas ATR tinggi",
+        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.55,
     )
     rounded_box(ax, 53.6, 60.2, 39.2, 4.6, facecolor=TEAL_SOFT, edgecolor=TEAL, lw=1.2, radius=0.7, zorder=4)
-    ax.text(73.2, 62.5, "Hasil: Tanda Jebakan Naik / Turun", ha="center", va="center", fontsize=10.5, fontweight="bold", color=TEAL, zorder=6)
+    ax.text(73.2, 62.5, "Label: [bull_trap, bear_trap] + Bobot ATR", ha="center", va="center", fontsize=10.4, fontweight="bold", color=TEAL, zorder=6)
 
     # Stage 4: Time-Series Split Without Leakage
-    stage_zone(ax, 3.0, 52.5, "4. BAGI DATA LATIH & UJI TANPA BOCOR", AMBER)
+    stage_zone(ax, 3.0, 52.5, "4. EXPANDING PWF-CV (ANTI-LEAKAGE)", AMBER)
     rounded_box(ax, 5.2, 4.8, 89.6, 43.4, facecolor=CARD_BG, edgecolor=AMBER, lw=2.0, radius=1.2)
     rounded_box(ax, 7.2, 41.6, 6.0, 5.0, facecolor=AMBER_SOFT, edgecolor="none", radius=0.8, zorder=4)
     draw_icon_split(ax, 10.2, 44.1, s=1.35, color=AMBER)
-    ax.text(15.2, 45.3, "Uji Bertahap Dari Tahun Lama ke Tahun Baru (Ada Jeda Buang 32 Jam)", ha="left", va="center", fontsize=12.8, fontweight="bold", color=AMBER)
-    ax.text(15.2, 42.6, "Jeda 64 candle di antara data latih dan uji agar model tidak bisa mencontek masa depan", ha="left", va="center", fontsize=10.7, color=SLATE_MUTED)
+    ax.text(15.2, 45.3, "Purged Walk-Forward Cross-Validation (PWF-CV) + Jeda Buang 64 Bar", ha="left", va="center", fontsize=12.6, fontweight="bold", color=AMBER)
+    ax.text(15.2, 42.6, "Purge 16 bar + Embargo 48 bar (32 jam) di antara Train & OOS Test agar model tidak bocor masa depan", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
 
     folds = [
-        ("Tahap 1", "Latih 2018–2022", "Jeda 64 Candle", "Uji Murni 2023", False),
-        ("Tahap 2", "Latih 2018–2023", "Jeda 64 Candle", "Uji Murni 2024", False),
-        ("Tahap 3", "Latih 2018–2024", "Jeda 64 Candle", "Uji Murni 2025", False),
-        ("Tahap 4 (Dipakai)", "Latih 2018–2025", "Jeda 64 Candle", "Uji Murni 2026", True),
+        ("Fold 1", "Train 2018–2022", "Purge + Embargo 64 Bar", "OOS Test 2023", False),
+        ("Fold 2", "Train 2018–2023", "Purge + Embargo 64 Bar", "OOS Test 2024", False),
+        ("Fold 3", "Train 2018–2024", "Purge + Embargo 64 Bar", "OOS Test 2025", False),
+        ("Fold 4 (Dipakai)", "Train 2018–2025", "Purge + Embargo 64 Bar", "OOS Test 2026", True),
     ]
     for (fname, tr, buf, te, hi), yf in zip(folds, [34.4, 26.8, 19.2, 11.4]):
         fc = AMBER_SOFT if hi else "#F8FAFC"
         ec = AMBER if hi else "#CBD5E1"
         rounded_box(ax, 7.2, yf, 85.6, 5.6, facecolor=fc, edgecolor=ec, lw=1.8 if hi else 1.1, radius=0.8, zorder=4)
-        ax.text(9.0, yf + 2.8, fname, ha="left", va="center", fontsize=11.0, fontweight="bold", color=AMBER if hi else NAVY, zorder=5)
-        ax.text(30.5, yf + 2.8, tr, ha="left", va="center", fontsize=10.8, fontweight="bold" if hi else "normal", color=SLATE, zorder=5)
-        ax.text(59.5, yf + 2.8, f"│ {buf} │", ha="center", va="center", fontsize=10.2, color=SLATE_MUTED, zorder=5)
-        ax.text(91.0, yf + 2.8, te, ha="right", va="center", fontsize=10.8, fontweight="bold", color=EMERALD if hi else TEAL, zorder=5)
+        ax.text(9.0, yf + 2.8, fname, ha="left", va="center", fontsize=10.8, fontweight="bold", color=AMBER if hi else NAVY, zorder=5)
+        ax.text(28.5, yf + 2.8, tr, ha="left", va="center", fontsize=10.6, fontweight="bold" if hi else "normal", color=SLATE, zorder=5)
+        ax.text(59.0, yf + 2.8, f"│ {buf} │", ha="center", va="center", fontsize=9.8, color=SLATE_MUTED, zorder=5)
+        ax.text(91.0, yf + 2.8, te, ha="right", va="center", fontsize=10.6, fontweight="bold", color=EMERALD if hi else TEAL, zorder=5)
 
     ax.text(
         50.0, 7.6,
-        "*Catatan: Di tiap tahap, data tahun uji juga dipakai untuk mengecek kapan latihan berhenti otomatis.",
-        ha="center", va="center", fontsize=10.0, style="italic", color=SLATE_MUTED, zorder=5,
+        "*Catatan: Di tiap fold, subset OOS juga dipakai sebagai val_loader untuk early stopping checkpoint terbaik.",
+        ha="center", va="center", fontsize=9.8, style="italic", color=SLATE_MUTED, zorder=5,
     )
 
     for rx in (RAIL_L, RAIL_R):
@@ -241,64 +241,64 @@ def build_data_labeling():
 # ==============================================================================
 def build_arsitektur_model():
     fig, ax = init_canvas(
-        "FRAME — CARA KERJA DUA MODEL AI",
-        "Input 64 Candle Sama  →  Model 1 Baca Peta Besar  vs  Model 2 Deteksi Jebakan Cepat",
+        "FRAME — ARSITEKTUR DUAL-BRAIN (MOMENT+LoRA vs BiMamba)",
+        "Input Teknikal 64 Bar  →  Patching vs Sekuensial  →  Transformer LoRA vs Selective SSM  →  Output",
         ylim_top=144, fig_h=16.2,
     )
 
     # Stage 1: Shared Input
-    stage_zone(ax, 118.5, 132.0, "1. BAHAN BACAAN YANG SAMA", NAVY)
+    stage_zone(ax, 118.5, 132.0, "1. INPUT TEKNIKAL SCALE-FREE BERSAMA", NAVY)
     rounded_box(ax, 5.2, 120.2, 89.6, 7.8, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.2, 121.6, 5.8, 5.0, facecolor=NAVY_SOFT, edgecolor="none", radius=0.8, zorder=4)
     draw_icon_layers(ax, 10.1, 124.1, s=1.3, color=NAVY)
-    ax.text(15.2, 125.4, "64 Candle Terakhir (Setara 32 Jam Terakhir) × 15 Ciri Pasar", ha="left", va="center", fontsize=13.4, fontweight="bold", color=NAVY)
-    ax.text(15.2, 122.4, "Kedua model membaca data yang persis sama secara paralel, lalu memberi pandangan berbeda", ha="left", va="center", fontsize=11.0, color=SLATE)
+    ax.text(15.2, 125.4, "64 Candle Terakhir (32 Jam) × 15 Fitur Teknikal & Struktur Pasar", ha="left", va="center", fontsize=13.2, fontweight="bold", color=NAVY)
+    ax.text(15.2, 122.4, "Data harga & indikator murni teknikal dibaca serentak oleh kedua otak AI dengan metode berbeda", ha="left", va="center", fontsize=10.8, color=SLATE)
 
     # Stage 2: How Each Reads Data
-    stage_zone(ax, 92.5, 114.5, "2. CARA MEMBACA GRAFIK", SLATE)
+    stage_zone(ax, 92.5, 114.5, "2. REPRESENTASI DATA AWAL", SLATE)
 
     rounded_box(ax, 5.2, 94.3, 43.2, 15.8, facecolor=CARD_BG, edgecolor=NAVY, lw=1.9, radius=1.2)
     rounded_box(ax, 7.0, 104.1, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_grid(ax, 9.6, 106.4, s=1.2, color=NAVY)
-    ax.text(13.6, 107.4, "Potong Jadi 8 Blok Waktu", ha="left", va="center", fontsize=12.8, fontweight="bold", color=NAVY)
-    ax.text(13.6, 105.0, "Model 1: MOMENT (Fokus Tren Besar)", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
+    ax.text(13.6, 107.4, "Patching 8×8 + PosEmb", ha="left", va="center", fontsize=12.8, fontweight="bold", color=NAVY)
+    ax.text(13.6, 105.0, "Model 1: MOMENT-1-large", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         7.2, 99.0,
-        "Mengelompokkan 64 candle menjadi 8 blok\n"
-        "(masing-masing 4 jam) agar tren utama\n"
-        "terlihat jelas tanpa noise per candle.",
+        "Memotong 64 candle menjadi 8 blok waktu\n"
+        "(per 4 jam) agar tren besar terlihat jelas\n"
+        "tanpa gangguan fluktuasi per candle.",
         ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.42,
     )
 
     rounded_box(ax, 51.6, 94.3, 43.2, 15.8, facecolor=CARD_BG, edgecolor=TEAL, lw=1.9, radius=1.2)
     rounded_box(ax, 53.4, 104.1, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_sliders(ax, 56.0, 106.4, s=1.2, color=TEAL)
-    ax.text(60.0, 107.4, "Baca Satu per Satu Berurutan", ha="left", va="center", fontsize=12.8, fontweight="bold", color=TEAL)
-    ax.text(60.0, 105.0, "Model 2: Mamba (Fokus Gerak Halus)", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
+    ax.text(60.0, 107.4, "Proyeksi Sekuensial (64 Step)", ha="left", va="center", fontsize=12.6, fontweight="bold", color=TEAL)
+    ax.text(60.0, 105.0, "Model 2: Micro-BiMamba4TS", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         53.6, 99.0,
-        "Memeriksa ke-64 candle satu per satu secara\n"
-        "utuh tanpa dipotong blok agar kejutan\n"
-        "harga 1–2 bar tidak terlewat.",
+        "Mempertahankan 64 candle satu per satu\n"
+        "tanpa dipotong blok agar kejutan gerak\n"
+        "cepat (1–2 bar) tidak terlewat.",
         ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.42,
     )
 
     # Stage 3: Core Brain Process
-    stage_zone(ax, 47.0, 88.5, "3. PROSES BERPIKIR UTAMA", NAVY)
+    stage_zone(ax, 47.0, 88.5, "3. ARSITEKTUR INTI (LoRA vs SSM)", NAVY)
 
     rounded_box(ax, 5.2, 48.8, 43.2, 35.4, facecolor=CARD_BG, edgecolor=NAVY, lw=2.2, radius=1.2)
     rounded_box(ax, 7.0, 78.0, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_network(ax, 9.6, 80.3, s=1.2, color=NAVY)
-    ax.text(13.6, 81.3, "Otak Transformer (MOMENT)", ha="left", va="center", fontsize=13.0, fontweight="bold", color=NAVY)
-    ax.text(13.6, 78.9, "Ahli Strategi Penentu Arah", ha="left", va="center", fontsize=10.6, color=SLATE_MUTED)
+    ax.text(13.6, 81.3, "24× T5 Encoder + LoRA (r=16)", ha="left", va="center", fontsize=12.4, fontweight="bold", color=NAVY)
+    ax.text(13.6, 78.9, "Multi-Head Attention (344.5M Param)", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
     ax.text(
         7.2, 68.4,
-        "• Membandingkan hubungan antar ke-8 blok\n"
-        "  waktu sepanjang 32 jam penuh\n"
-        "• Memakai model besar pretrained (344M)\n"
-        "  yang sudah ditambah adapter khusus emas\n"
-        "• Mencari struktur tren & peluang R:R",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "• Backbone T5 341.23M param dikunci beku\n"
+        "• Jalur adapter LoRA (r=16, 3.28M) adaptasi\n"
+        "  membaca pola emas pada layer q, k, v, o\n"
+        "• Mean Pooling 8 blok → fokus struktur tren\n"
+        "  makro & target Risk-Reward (1R / 2R)",
+        ha="left", va="center", fontsize=10.5, color=SLATE, linespacing=1.45,
     )
     rounded_box(ax, 7.4, 51.0, 38.8, 5.8, facecolor=NAVY_SOFT, edgecolor=NAVY, lw=1.2, radius=0.8, zorder=4)
     ax.text(26.8, 53.9, "Kelebihan: Peka terhadap arah tren besar", ha="center", va="center", fontsize=10.6, fontweight="bold", color=NAVY, zorder=6)
@@ -306,27 +306,27 @@ def build_arsitektur_model():
     rounded_box(ax, 51.6, 48.8, 43.2, 35.4, facecolor=CARD_BG, edgecolor=TEAL, lw=2.2, radius=1.2)
     rounded_box(ax, 53.4, 78.0, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_wave(ax, 56.0, 80.3, s=1.2, color=TEAL)
-    ax.text(60.0, 81.3, "Otak State-Space (Mamba)", ha="left", va="center", fontsize=13.0, fontweight="bold", color=TEAL)
-    ax.text(60.0, 78.9, "Pengawas Jebakan Balik Arah", ha="left", va="center", fontsize=10.6, color=SLATE_MUTED)
+    ax.text(60.0, 81.3, "Bidirectional Selective SSM", ha="left", va="center", fontsize=12.4, fontweight="bold", color=TEAL)
+    ax.text(60.0, 78.9, "FastSelectiveSSM (310,210 Param)", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
     ax.text(
         53.6, 68.4,
-        "• Memindai momentum maju dan mundur\n"
-        "  pada rangkaian candle terbaru\n"
-        "• Sangat ringan (310 ribu parameter) agar\n"
-        "  cepat menangkap dorongan palsu\n"
-        "• Mengukur kelelahan tren jangka pendek",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "• Dual Scan: 2× Forward SSM + Flip Waktu\n"
+        "  2× Backward SSM (tanpa Self-Attention)\n"
+        "• Pakai Causal Conv1d (k=4) + S6 selektif\n"
+        "• Menggabungkan state akhir maju-mundur\n"
+        "  untuk mendeteksi kelelahan momentum",
+        ha="left", va="center", fontsize=10.5, color=SLATE, linespacing=1.45,
     )
     rounded_box(ax, 53.8, 51.0, 38.8, 5.8, facecolor=TEAL_SOFT, edgecolor=TEAL, lw=1.2, radius=0.8, zorder=4)
     ax.text(73.2, 53.9, "Kelebihan: Peka mendeteksi jebakan palsu", ha="center", va="center", fontsize=10.6, fontweight="bold", color=TEAL, zorder=6)
 
     # Stage 4: Outputs
-    stage_zone(ax, 4.0, 43.0, "4. JAWABAN MASING-MASING MODEL", EMERALD)
+    stage_zone(ax, 4.0, 43.0, "4. HEAD & OUTPUT MASING-MASING MODEL", EMERALD)
 
     rounded_box(ax, 5.2, 6.0, 43.2, 32.4, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.0, 32.2, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_target(ax, 9.6, 34.5, s=1.2, color=NAVY)
-    ax.text(13.6, 35.4, "Hasil Model 1: Prediksi Arah", ha="left", va="center", fontsize=12.8, fontweight="bold", color=NAVY)
+    ax.text(13.6, 35.4, "Softmax Head: Prediksi Arah", ha="left", va="center", fontsize=12.5, fontweight="bold", color=NAVY)
     ax.text(13.6, 33.0, "Menjawab: Mau Masuk Arah Mana?", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         26.8, 23.6,
@@ -341,7 +341,7 @@ def build_arsitektur_model():
     rounded_box(ax, 51.6, 6.0, 43.2, 32.4, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
     rounded_box(ax, 53.4, 32.2, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_shield(ax, 56.0, 34.5, s=1.2, color=TEAL)
-    ax.text(60.0, 35.4, "Hasil Model 2: Skor Bahaya", ha="left", va="center", fontsize=12.8, fontweight="bold", color=TEAL)
+    ax.text(60.0, 35.4, "Sigmoid MLP Head: Skor Trap", ha="left", va="center", fontsize=12.5, fontweight="bold", color=TEAL)
     ax.text(60.0, 33.0, "Menjawab: Aman Masuk atau Batal?", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         73.2, 23.6,
@@ -351,7 +351,7 @@ def build_arsitektur_model():
         ha="center", va="center", fontsize=10.8, color=SLATE, linespacing=1.5,
     )
     rounded_box(ax, 54.0, 8.2, 38.4, 6.0, facecolor=TEAL_SOFT, edgecolor=TEAL, lw=1.3, radius=0.8, zorder=4)
-    ax.text(73.2, 11.2, "Output: Skor Bull Trap & Bear Trap", ha="center", va="center", fontsize=10.8, fontweight="bold", color=TEAL, zorder=6)
+    ax.text(73.2, 11.2, "Output: [p_bull_trap, p_bear_trap]", ha="center", va="center", fontsize=10.8, fontweight="bold", color=TEAL, zorder=6)
 
     for rx in (RAIL_L, RAIL_R):
         col = NAVY if rx == RAIL_L else TEAL
@@ -367,128 +367,128 @@ def build_arsitektur_model():
 # ==============================================================================
 def build_training():
     fig, ax = init_canvas(
-        "FRAME — CARA MELATIH KEDUA MODEL",
-        "Dilatih Terpisah Agar Pintar Membaca Emas Tanpa Merusak Pengetahuan Bawaan",
+        "FRAME — METODE TRAINING DUAL-MODEL",
+        "Dilatih Terpisah (PEFT LoRA + Continual PWF-CV  vs  Supervised From Scratch)",
         ylim_top=144, fig_h=16.2,
     )
 
     # Stage 1: Initial Knowledge
-    stage_zone(ax, 106.5, 132.0, "1. MODAL PENGETAHUAN AWAL", NAVY)
+    stage_zone(ax, 106.5, 132.0, "1. METODE ADAPTASI & INISIALISASI", NAVY)
 
     rounded_box(ax, 5.2, 108.3, 43.2, 19.4, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.0, 121.5, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_network(ax, 9.6, 123.8, s=1.2, color=NAVY)
-    ax.text(13.6, 124.7, "MOMENT: Kunci Otak Lama", ha="left", va="center", fontsize=12.8, fontweight="bold", color=NAVY)
-    ax.text(13.6, 122.3, "Hanya 1% Bagian Baru yang Dilatih", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
+    ax.text(13.6, 124.7, "PEFT / LoRA (MOMENT)", ha="left", va="center", fontsize=12.8, fontweight="bold", color=NAVY)
+    ax.text(13.6, 122.3, "Freeze 99% + Continual PWF-CV", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         7.2, 114.6,
-        "• 99% otak bawaan dikunci (341 juta param)\n"
-        "• Hanya adapter kecil LoRA (3.28 juta) yang\n"
-        "  dilatih agar pintar membaca pola emas",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "• Otak bawaan 341.23M dikunci (frozen)\n"
+        "• Adapter LoRA (r=16, α=32, 0.954%) dilatih\n"
+        "  agar paham emas tanpa merusak ilmu dasar",
+        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.45,
     )
 
     rounded_box(ax, 51.6, 108.3, 43.2, 19.4, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
     rounded_box(ax, 53.4, 121.5, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_wave(ax, 56.0, 123.8, s=1.2, color=TEAL)
-    ax.text(60.0, 124.7, "Mamba: Latih Penuh Dari Nol", ha="left", va="center", fontsize=12.8, fontweight="bold", color=TEAL)
-    ax.text(60.0, 122.3, "100% Bagian Dilatih Mandiri", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
+    ax.text(60.0, 124.7, "From Scratch (Mamba SSM)", ha="left", va="center", fontsize=12.8, fontweight="bold", color=TEAL)
+    ax.text(60.0, 122.3, "Supervised Independen Per Fold", ha="left", va="center", fontsize=10.5, color=SLATE_MUTED)
     ax.text(
         53.6, 114.6,
-        "• Semua 310 ribu parameter dilatih dari nol\n"
+        "• Seluruh 310,210 parameter dilatih dari nol\n"
         "• Terpisah total dari MOMENT agar tidak\n"
-        "  saling mengganggu proses belajar",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "  memicu catastrophic forgetting antar model",
+        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.45,
     )
 
     # Stage 2: Loss / Penalty
-    stage_zone(ax, 74.0, 102.5, "2. CARA MEMBERI HUKUMAN KESALAHAN", AMBER)
+    stage_zone(ax, 74.0, 102.5, "2. FUNGSI LOSS & AUGMENTASI", AMBER)
 
     rounded_box(ax, 5.2, 75.8, 43.2, 22.4, facecolor=CARD_BG, edgecolor=NAVY, lw=1.9, radius=1.2)
-    ax.text(26.8, 95.0, "Fokus Ketepatan Arah (Focal Loss)", ha="center", va="center", fontsize=12.4, fontweight="bold", color=NAVY)
+    ax.text(26.8, 95.0, "DirectionalFocalLoss + Augmentasi", ha="center", va="center", fontsize=12.2, fontweight="bold", color=NAVY)
     ax.text(
         7.2, 85.4,
-        "• Pakai Focal Loss agar model tidak malas\n"
-        "  menjawab HOLD saat ragu\n"
-        "• Diberi hukuman ekstra jika salah tebak\n"
-        "  arah BUY menjadi SELL (atau sebaliknya)\n"
-        "• Pakai augmentasi jitter & tutup acak patch",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "• Class-Balanced Focal Loss agar model\n"
+        "  tidak malas menjawab HOLD saat ragu\n"
+        "• Aux Directional BCE (λ=0.5) hukum ekstra\n"
+        "  jika arah BUY tertukar menjadi SELL\n"
+        "• Gaussian Jitter 0.01 + Patch Mask 10–12.5%",
+        ha="left", va="center", fontsize=10.5, color=SLATE, linespacing=1.44,
     )
 
     rounded_box(ax, 51.6, 75.8, 43.2, 22.4, facecolor=CARD_BG, edgecolor=TEAL, lw=1.9, radius=1.2)
-    ax.text(73.2, 95.0, "Fokus Jebakan Saat Pasar Liar", ha="center", va="center", fontsize=12.4, fontweight="bold", color=TEAL)
+    ax.text(73.2, 95.0, "MambaDirectionalFocalLoss × ATR", ha="center", va="center", fontsize=12.2, fontweight="bold", color=TEAL)
     ax.text(
         53.6, 85.4,
-        "• Fokus menangkap momen jebakan trap yang\n"
-        "  jumlahnya sedikit dibanding bar normal\n"
-        "• Kesalahan saat volatilitas tinggi (ATR)\n"
-        "  diberi bobot hukuman lebih berat\n"
-        "• Tanpa gangguan acak pada input asli",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        "• Binary Focal Loss (γ=2.0, α=0.6) khusus\n"
+        "  menangkap jebakan trap yang jarang muncul\n"
+        "• Dikalikan bobot volatilitas ATR(14) [0.5, 2.5]\n"
+        "  agar makin peka saat pasar bergejolak\n"
+        "• Tanpa noise input (pakai Dropout 0.15)",
+        ha="left", va="center", fontsize=10.5, color=SLATE, linespacing=1.44,
     )
 
     # Stage 3: Optimization Speed
-    stage_zone(ax, 44.0, 70.0, "3. PROSES PENYEMPURNAAN BOBOT", SLATE)
+    stage_zone(ax, 44.0, 70.0, "3. OPTIMASI ADAMW & SCHEDULER", SLATE)
 
     rounded_box(ax, 5.2, 45.8, 43.2, 19.8, facecolor=CARD_BG, edgecolor=NAVY, lw=1.9, radius=1.2)
     rounded_box(ax, 7.0, 59.4, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_sliders(ax, 9.6, 61.7, s=1.15, color=NAVY)
-    ax.text(13.6, 62.6, "Belajar Halus & Berlanjut", ha="left", va="center", fontsize=12.4, fontweight="bold", color=NAVY)
-    ax.text(13.6, 60.2, "Kecepatan Belajar Sangat Kecil", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
+    ax.text(13.6, 62.6, "AdamW + Cosine Warmup LR", ha="left", va="center", fontsize=12.2, fontweight="bold", color=NAVY)
+    ax.text(13.6, 60.2, "FP16 AMP & Gradient Accumulation", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
     ax.text(
         7.2, 52.4,
-        "• Belajar sangat halus (lr = 5e-5) agar stabil\n"
-        "• Melanjutkan ilmu dari tahun sebelumnya\n"
-        "  (Warm-Start) + pengaman gradien",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.48,
+        "• Learning rate halus (lr = 5e-5, wd = 0.01)\n"
+        "• Warm-Start berlanjut dari Fold 1 ke Fold 4\n"
+        "• Grad Clip 1.0 & Effective Batch 128",
+        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.48,
     )
 
     rounded_box(ax, 51.6, 45.8, 43.2, 19.8, facecolor=CARD_BG, edgecolor=TEAL, lw=1.9, radius=1.2)
     rounded_box(ax, 53.4, 59.4, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_sliders(ax, 56.0, 61.7, s=1.15, color=TEAL)
-    ax.text(60.0, 62.6, "Belajar Cepat 10 Putaran", ha="left", va="center", fontsize=12.4, fontweight="bold", color=TEAL)
-    ax.text(60.0, 60.2, "Konvergensi Ringan Per Periode", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
+    ax.text(60.0, 62.6, "AdamW + CosineAnnealingLR", ha="left", va="center", fontsize=12.2, fontweight="bold", color=TEAL)
+    ax.text(60.0, 60.2, "Training Cepat 10 Epoch Per Fold", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
     ax.text(
         53.6, 52.4,
-        "• Belajar lebih cepat (lr = 1e-3) selama\n"
-        "  10 putaran (epoch) di tiap periode\n"
-        "• Pakai Dropout 0.15 agar tidak menghafal",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.48,
+        "• Learning rate (lr = 1e-3, wd = 1e-4)\n"
+        "• Berjalan 10 epoch (batch 128) tiap fold\n"
+        "• Grad Clip 1.0 untuk kestabilan SSM",
+        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.48,
     )
 
     # Stage 4: Save Best Version
-    stage_zone(ax, 4.0, 40.0, "4. PILIH HASIL LATIHAN TERBAIK", EMERALD)
+    stage_zone(ax, 4.0, 40.0, "4. CHECKPOINT & SKOR TERBAIK FOLD 4", EMERALD)
 
     rounded_box(ax, 5.2, 6.0, 43.2, 29.4, facecolor=CARD_BG, edgecolor=NAVY, lw=2.1, radius=1.2)
     rounded_box(ax, 7.0, 29.2, 5.2, 4.6, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_gauge(ax, 9.6, 31.5, s=1.2, color=NAVY)
-    ax.text(13.6, 32.4, "Berhenti Saat Skor Puncak", ha="left", va="center", fontsize=12.4, fontweight="bold", color=NAVY)
-    ax.text(13.6, 30.0, "Gabungan Ketepatan & Arah", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
+    ax.text(13.6, 32.4, "Early Stopping MOMENT", ha="left", va="center", fontsize=12.4, fontweight="bold", color=NAVY)
+    ax.text(13.6, 30.0, "Berdasarkan Composite Score OOS", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
     ax.text(
         26.8, 22.0,
-        "Latihan otomatis berhenti saat nilai\n"
-        "skor gabungan tidak lagi meningkat\n"
-        "di data uji periode tersebut.",
-        ha="center", va="center", fontsize=10.8, color=SLATE, linespacing=1.48,
+        "Gabungan SignalPrec (0.4), DirAcc (0.4),\n"
+        "dan MacroF1 (0.2) — berhenti otomatis\n"
+        "saat skor tidak lagi naik.",
+        ha="center", va="center", fontsize=10.6, color=SLATE, linespacing=1.48,
     )
-    rounded_box(ax, 7.6, 8.2, 38.4, 6.2, facecolor=NAVY_SOFT, edgecolor=NAVY, lw=1.4, radius=0.8, zorder=4)
-    ax.text(26.8, 11.3, "Tersimpan (Putaran ke-7):\nmoment_fold4.pt  (Score 0.3097)", ha="center", va="center", fontsize=10.6, fontweight="bold", color=NAVY, linespacing=1.35, zorder=6)
+    rounded_box(ax, 7.6, 8.2, 38.4, 6.4, facecolor=NAVY_SOFT, edgecolor=NAVY, lw=1.4, radius=0.8, zorder=4)
+    ax.text(26.8, 11.4, "moment_fold4.pt (Epoch 7)\nComposite Score: 0.3097", ha="center", va="center", fontsize=10.6, fontweight="bold", color=NAVY, linespacing=1.35, zorder=6)
 
     rounded_box(ax, 51.6, 6.0, 43.2, 29.4, facecolor=CARD_BG, edgecolor=TEAL, lw=2.1, radius=1.2)
     rounded_box(ax, 53.4, 29.2, 5.2, 4.6, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_gauge(ax, 56.0, 31.5, s=1.2, color=TEAL)
-    ax.text(60.0, 32.4, "Simpan Saat Error Terkecil", ha="left", va="center", fontsize=12.4, fontweight="bold", color=TEAL)
-    ax.text(60.0, 30.0, "Berbasis Val Loss Paling Rendah", ha="left", va="center", fontsize=10.4, color=SLATE_MUTED)
+    ax.text(60.0, 32.4, "Seleksi Bobot Mamba", ha="left", va="center", fontsize=12.4, fontweight="bold", color=TEAL)
+    ax.text(60.0, 30.0, "Berdasarkan Val Loss + OOS ROC-AUC", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
     ax.text(
         73.2, 22.0,
-        "Mengukur tingkat kesalahan prediksi\n"
-        "jebakan di akhir setiap putaran dan\n"
-        "menyimpan versi dengan error paling kecil.",
-        ha="center", va="center", fontsize=10.8, color=SLATE, linespacing=1.48,
+        "Menyimpan bobot dengan Focal Val Loss\n"
+        "paling kecil di akhir epoch, lalu diuji\n"
+        "kemampuan pisah trap (ROC-AUC) OOS 2026.",
+        ha="center", va="center", fontsize=10.6, color=SLATE, linespacing=1.48,
     )
-    rounded_box(ax, 54.0, 8.2, 38.4, 6.2, facecolor=TEAL_SOFT, edgecolor=TEAL, lw=1.4, radius=0.8, zorder=4)
-    ax.text(73.2, 11.3, "Tersimpan (Putaran ke-4):\nmamba_fold4.pt  (Val Loss 0.02475)", ha="center", va="center", fontsize=10.6, fontweight="bold", color=TEAL, linespacing=1.35, zorder=6)
+    rounded_box(ax, 54.0, 8.2, 38.4, 6.4, facecolor=TEAL_SOFT, edgecolor=TEAL, lw=1.4, radius=0.8, zorder=4)
+    ax.text(73.2, 11.4, "mamba_fold4.pt (Epoch 4)\nVal Loss 0.02475 · Mean ROC-AUC 0.8135", ha="center", va="center", fontsize=10.3, fontweight="bold", color=TEAL, linespacing=1.35, zorder=6)
 
     for rx in (RAIL_L, RAIL_R):
         col = NAVY if rx == RAIL_L else TEAL
@@ -504,84 +504,84 @@ def build_training():
 # ==============================================================================
 def build_evaluasi_gates():
     fig, ax = init_canvas(
-        "FRAME — HASIL UJI & 3 SYARAT KELULUSAN",
-        "Kinerja Awal Model  →  Hasil Simulasi Data Baru  →  Ujian 3 Syarat Ketat  →  Status Kelayakan",
+        "FRAME — SKOR CHECKPOINT & AUDIT 3 SCIENTIFIC GATES",
+        "Skor Kedua Checkpoint Fold 4  →  Simulasi PWF-CV OOS  →  3 Scientific Gates & Monte Carlo",
         ylim_top=144, fig_h=16.2,
     )
 
-    # Stage 1: Raw Model Score
-    stage_zone(ax, 109.0, 132.0, "1. KINERJA MODEL SEBELUM DISARING", NAVY)
+    # Stage 1: Both Checkpoint Scores Highlighted
+    stage_zone(ax, 108.5, 132.0, "1. SKOR KEDUA CHECKPOINT TERAKHIR (FOLD 4)", NAVY)
 
-    rounded_box(ax, 5.2, 110.8, 43.2, 16.8, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
+    rounded_box(ax, 5.2, 110.3, 43.2, 17.4, facecolor=CARD_BG, edgecolor=NAVY, lw=2.0, radius=1.2)
     rounded_box(ax, 7.0, 121.6, 5.2, 4.4, facecolor=NAVY_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_network(ax, 9.6, 123.8, s=1.15, color=NAVY)
-    ax.text(13.6, 124.7, "Model 1: moment_fold4.pt", ha="left", va="center", fontsize=12.6, fontweight="bold", color=NAVY)
-    ax.text(13.6, 122.3, "Uji 2026: Akurasi Mentah 27.18%", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
+    ax.text(13.6, 124.7, "Model 1: moment_fold4.pt (Ep. 7)", ha="left", va="center", fontsize=12.0, fontweight="bold", color=NAVY)
+    ax.text(13.6, 122.3, "Composite Score: 0.3097  (Loss 1.1179)", ha="left", va="center", fontsize=10.3, fontweight="bold", color=NAVY)
     ax.text(
-        7.2, 115.6,
-        "• Rendah bila mentah karena pasar sering datar\n"
-        "• Baru akurat jika diambil saat yakin >= 32%\n"
-        "  dan ditemani rasio untung 1:1.8 – 1:2.7",
-        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.45,
+        7.2, 115.4,
+        "• Acc Mentah 27.18% | Macro F1: 0.2573\n"
+        "• Dir Acc 41.20% | Non-HOLD Prec: 23.37%\n"
+        "• Butuh filter Conf >= 0.32 & Mamba Veto",
+        ha="left", va="center", fontsize=10.3, color=SLATE, linespacing=1.42,
     )
 
-    rounded_box(ax, 51.6, 110.8, 43.2, 16.8, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
+    rounded_box(ax, 51.6, 110.3, 43.2, 17.4, facecolor=CARD_BG, edgecolor=TEAL, lw=2.0, radius=1.2)
     rounded_box(ax, 53.4, 121.6, 5.2, 4.4, facecolor=TEAL_SOFT, edgecolor="none", radius=0.7, zorder=4)
     draw_icon_wave(ax, 56.0, 123.8, s=1.15, color=TEAL)
-    ax.text(60.0, 124.7, "Model 2: mamba_fold4.pt", ha="left", va="center", fontsize=12.6, fontweight="bold", color=TEAL)
-    ax.text(60.0, 122.3, "Uji 2026: Error Validasi 0.02475", ha="left", va="center", fontsize=10.3, color=SLATE_MUTED)
+    ax.text(60.0, 124.7, "Model 2: mamba_fold4.pt (Ep. 4)", ha="left", va="center", fontsize=12.0, fontweight="bold", color=TEAL)
+    ax.text(60.0, 122.3, "Val Loss: 0.02475 | Mean ROC-AUC: 0.8135", ha="left", va="center", fontsize=10.1, fontweight="bold", color=TEAL)
     ax.text(
-        53.6, 115.6,
-        "• Berperan sebagai rem pengaman: membatalkan\n"
-        "  entry MOMENT jika mendeteksi risiko trap\n"
-        "  pembalikan palsu dalam 1–2 bar ke depan",
-        ha="left", va="center", fontsize=10.6, color=SLATE, linespacing=1.45,
+        53.6, 115.4,
+        "• Bull Trap AUC: 0.8065 | Bear Trap: 0.8205\n"
+        "• Recall Trap (@0.35): 64.90% / 62.35%\n"
+        "• Mem-veto entry berisiko pembalikan cepat",
+        ha="left", va="center", fontsize=10.3, color=SLATE, linespacing=1.42,
     )
 
     # Stage 2: OOS Trading Results
-    stage_zone(ax, 74.0, 105.0, "2. HASIL SIMULASI DATA BARU (MODAL $250)", SLATE)
-    rounded_box(ax, 5.2, 75.8, 89.6, 24.8, facecolor=CARD_BG, edgecolor=SLATE, lw=2.0, radius=1.2)
+    stage_zone(ax, 74.0, 104.5, "2. HASIL SIMULASI PWF-CV OOS (MODAL $250)", SLATE)
+    rounded_box(ax, 5.2, 75.8, 89.6, 24.4, facecolor=CARD_BG, edgecolor=SLATE, lw=2.0, radius=1.2)
     ax.text(
-        50.0, 97.6,
-        "Simulasi Nyata (+ Spread, Slippage & Komisi) Saat Kedua Model Digabung:",
-        ha="center", va="center", fontsize=11.4, fontweight="bold", color=NAVY,
+        50.0, 97.3,
+        "Simulasi Nyata (+ Spread, Slippage & Komisi) Gabungan MOMENT+LoRA & BiMamba:",
+        ha="center", va="center", fontsize=11.2, fontweight="bold", color=NAVY,
     )
 
     rows_sim = [
-        ("Uji Tahun 2025", "52 Transaksi  ·  Menang 50.00%  ·  Untung +$84.83  ·  PF 1.23  ·  Sharpe 0.64  ·  DD 33.2%", False),
-        ("Uji Tahun 2026", "135 Transaksi ·  Menang 60.74%  ·  Untung +$636.12 ·  PF 1.70  ·  Sharpe 3.09  ·  DD 17.2%", False),
-        ("Gabungan 2025–2026", "187 Transaksi ·  Menang 57.75%  ·  Untung Bersih +$720.95  ·  PF 1.56  ·  Sharpe 1.30", True),
+        ("Fold 3 (OOS 2025)", "52 Transaksi  ·  Menang 50.00%  ·  Untung +$84.83  ·  PF 1.23  ·  Sharpe 0.64  ·  DD 33.2%", False),
+        ("Fold 4 (OOS 2026)", "135 Transaksi ·  Menang 60.74%  ·  Untung +$636.12 ·  PF 1.70  ·  Sharpe 3.09  ·  DD 17.2%", False),
+        ("Gabungan OOS 25–26", "187 Transaksi ·  Menang 57.75%  ·  Untung Bersih +$720.95  ·  PF 1.56  ·  Sharpe 1.30", True),
     ]
-    for (lbl, stats, hi), ys in zip(rows_sim, [90.0, 83.6, 77.2]):
+    for (lbl, stats, hi), ys in zip(rows_sim, [89.8, 83.5, 77.2]):
         fc = EMERALD_SOFT if hi else "#F8FAFC"
         ec = EMERALD if hi else "#CBD5E1"
         rounded_box(ax, 7.2, ys, 85.6, 5.0, facecolor=fc, edgecolor=ec, lw=1.6 if hi else 1.0, radius=0.8, zorder=4)
-        ax.text(9.0, ys + 2.5, lbl, ha="left", va="center", fontsize=10.8, fontweight="bold", color=EMERALD if hi else NAVY, zorder=5)
-        ax.text(91.0, ys + 2.5, stats, ha="right", va="center", fontsize=10.2, fontweight="bold" if hi else "normal", color=SLATE, zorder=5)
+        ax.text(9.0, ys + 2.5, lbl, ha="left", va="center", fontsize=10.6, fontweight="bold", color=EMERALD if hi else NAVY, zorder=5)
+        ax.text(91.0, ys + 2.5, stats, ha="right", va="center", fontsize=10.1, fontweight="bold" if hi else "normal", color=SLATE, zorder=5)
 
     # Stage 3: 3 Strict Scientific Gates
-    stage_zone(ax, 30.5, 70.0, "3. UJIAN 3 SYARAT KETAT (SCIENTIFIC GATES)", AMBER)
+    stage_zone(ax, 30.5, 70.0, "3. AUDIT 3 SCIENTIFIC GATES + MONTE CARLO", AMBER)
 
     gates = [
         (
-            "Syarat 1 — Konsistensi Rasio Untung/Risiko (Sharpe >= 1.40)",
-            "Hasil gabungan: 1.30 (Kuat di tahun 2026, tapi tahun 2025 masih kurang stabil)",
+            "Gate 1 — Sharpe Ratio OOS >= 1.40",
+            "Hasil gabungan: 1.30 (Tahun 2026 kuat 3.09, tapi tahun 2025 masih marginal 0.64)",
             "BELUM LULUS",
             RED_VETO,
             RED_SOFT,
             55.6,
         ),
         (
-            "Syarat 2 — Uji Acak Risiko 1.000× (Monte Carlo DD <= 18%)",
-            "Risiko normal (P95): -16.01%  (Catatan: risiko kasus terburuk P5 bisa -54.59%)",
+            "Gate 2 — Monte Carlo 1,000× (P95 DD <= 18%)",
+            "Risiko normal P95: -16.01%  (Catatan: risiko kasus ekstrem P5 mencapai -54.59%)",
             "LULUS*",
             AMBER,
             AMBER_SOFT,
             44.2,
         ),
         (
-            "Syarat 3 — Rasio Untung Bersih vs Rugi (Profit Factor >= 1.35)",
-            "Hasil gabungan: 1.56 bersih setelah dipotong seluruh biaya trading broker",
+            "Gate 3 — Net Profit Factor >= 1.35",
+            "Hasil gabungan: 1.56 bersih setelah dipotong seluruh biaya trading realistis",
             "LULUS",
             EMERALD,
             EMERALD_SOFT,
@@ -600,17 +600,17 @@ def build_evaluasi_gates():
     rounded_box(ax, 5.2, 5.8, 89.6, 16.2, facecolor=RED_SOFT, edgecolor=RED_VETO, lw=2.2, ls="--", radius=1.2)
     rounded_box(ax, 7.4, 10.9, 6.2, 6.0, facecolor="#FFFFFF", edgecolor=RED_VETO, lw=1.4, radius=0.8, zorder=4)
     draw_icon_pause(ax, 10.5, 13.9, s=1.4, color=RED_VETO)
-    ax.text(16.0, 17.5, "STATUS: MASIH TAHAP RISET (2 Syarat Lulus, 1 Syarat Belum Lulus)", ha="left", va="center", fontsize=13.2, fontweight="bold", color=RED_VETO)
+    ax.text(16.0, 17.5, "VERDICT: all_gates_passed = false (2 Gate Lulus, 1 Gate Belum Lulus)", ha="left", va="center", fontsize=13.0, fontweight="bold", color=RED_VETO)
     ax.text(
         16.0, 11.4,
-        "• Belum memenuhi syarat produksi modal penuh (perlu penguatan performa di pasar seperti 2025)\n"
+        "• Belum memenuhi syarat produksi modal penuh (perlu penguatan performa pasar seperti 2025)\n"
         "• Wajib dijalankan di Akun Demo MetaTrader 5 untuk belajar, simulasi, & pemantauan riset",
-        ha="left", va="center", fontsize=10.8, color=SLATE, linespacing=1.45,
+        ha="left", va="center", fontsize=10.7, color=SLATE, linespacing=1.45,
     )
 
     for rx in (RAIL_L, RAIL_R):
         col = NAVY if rx == RAIL_L else TEAL
-        draw_arrow(ax, (rx, 110.8), (rx, 100.6), color=col)
+        draw_arrow(ax, (rx, 110.3), (rx, 100.2), color=col)
         draw_arrow(ax, (rx, 75.8), (rx, 65.0), color=SLATE)
         draw_arrow(ax, (rx, 32.8), (rx, 22.0), color=RED_VETO, ls="--")
 
@@ -682,9 +682,9 @@ def build_eksekusi_mt5():
     ax.text(15.2, 68.2, "Setiap candle 30 menit ditutup, sistem memeriksa 3 syarat wajib berikut:", ha="left", va="center", fontsize=10.6, color=SLATE_MUTED)
 
     gate_rows = [
-        ("1. Keyakinan MOMENT", "Yakin arah >= 32% dan unggul minimal 1% di atas pilihan HOLD", 61.2, NAVY, NAVY_SOFT),
-        ("2. Rem Jebakan Mamba", "Batal masuk jika skor bahaya trap >= 35% (Live) atau >= 42% (Backtest)", 55.3, TEAL, TEAL_SOFT),
-        ("3. Jam & Tren Aman", "Diblokir saat berita besar (±30 menit), jam sepi, & lawan tren EMA200", 49.4, AMBER, AMBER_SOFT),
+        ("1. Keyakinan MOMENT+LoRA", "Yakin arah >= 32% dan unggul minimal 1% di atas pilihan HOLD", 61.2, NAVY, NAVY_SOFT),
+        ("2. Rem Jebakan BiMamba", "Batal masuk jika skor bahaya trap >= 35% (Live) atau >= 42% (PWF-CV)", 55.3, TEAL, TEAL_SOFT),
+        ("3. Filter Jam & Tren", "Cek jam sesi likuid, rollover spread & searah tren makro EMA200", 49.4, AMBER, AMBER_SOFT),
     ]
     for g_name, g_rule, yg, col, bg in gate_rows:
         rounded_box(ax, 7.2, yg, 85.6, 4.8, facecolor=bg, edgecolor=col, lw=1.2, radius=0.7, zorder=4)
