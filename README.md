@@ -32,9 +32,19 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 ---
 
 ### Navigasi Cepat
-- **Visual:** [Showcase Aplikasi](#showcase-aplikasi-desktop-cockpit)
+- **Gambaran & Visual:** [Arsitektur Utama Pipeline](#arsitektur-utama-pipeline-ml-input--proses--output) · [Showcase Aplikasi](#showcase-aplikasi-desktop-cockpit)
 - **Bagian I — Panduan Pengguna:** [1. Instalasi & Setup](#1-instalasi--setup) · [2. Panduan Pengguna Desktop Cockpit](#2-panduan-pengguna-desktop-cockpit)
 - **Bagian II — Metodologi Machine Learning:** [3. Dataset, Labeling & Splitting](#3-dataset-preprocessing-labeling--splitting) · [4. Algoritma Machine Learning](#4-algoritma-machine-learning-dibahas-satu-per-satu) · [5. Metode Training](#5-metode-training-per-model) · [6. Hasil Evaluasi & Score Akhir](#6-hasil-evaluasi--score-akhir-checkpoint-terbaik) · [7. Penyatuan Sistem End-to-End](#7-gambaran-keseluruhan-pipeline-end-to-end-integration)
+
+---
+
+## Arsitektur Utama Pipeline ML (Input → Proses → Output)
+
+Diagram utama di bawah ini merangkum bagaimana data pasar XAU/USD (M30) diproses oleh **dua model secara paralel** (`MOMENT` untuk arah tren & struktur pasar, `Mamba` untuk deteksi jebakan momentum) lalu disatukan oleh gerbang validasi dan manajemen risiko menjadi **satu keputusan transaksi akhir**:
+
+<div align="center">
+  <img src="assets/pipeline_utama.png" alt="FRAME — Arsitektur Utama Pipeline Machine Learning (Input -> Proses -> Output)" width="960" />
+</div>
 
 ---
 
