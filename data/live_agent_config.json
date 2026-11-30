@@ -1,0 +1,11 @@
+{
+  "capital": 250.0,
+  "sizing_mode": "Dynamic Compounding",
+  "max_lot": 0.03,
+  "mt5_account": "",
+  "mt5_server": "",
+  "mt5_mode": "Demo Account",
+  "is_locked": true,
+  "is_armed": true,
+  "timestamp_utc": "2026-11-26T17:57:12.985400+00:00"
+}

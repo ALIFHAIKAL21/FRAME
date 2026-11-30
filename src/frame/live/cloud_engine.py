@@ -41,7 +41,7 @@ class CloudMarketFeed:
         self.symbol = symbol.upper()
 
     def _get_ticker(self) -> str:
-        return "BTC-USD" if "BTC" in self.symbol else "GC=F"
+        return "GC=F"
 
     def fetch_live_price(self) -> Dict[str, Any]:
         try:
@@ -237,8 +237,8 @@ class CloudLiveTraderEngine:
     def save_state(self):
         state = {
             'session_id': 'MOMENT_LOCKED_PROD',
-            'model_choice': 'pretrained',
-            'model_name': 'MOMENT-1-large Pretrained (Locked Production)',
+            'model_choice': 'model_baru',
+            'model_name': 'Model 4: Model Baru (PWF-CV 2018-2026 Fold 4 Dual-Brain)',
             'cash': self.broker.cash,
             'initial_capital': self.broker.initial_capital,
             'open_position': self.broker.open_position,
@@ -268,8 +268,6 @@ class CloudLiveTraderEngine:
             pass
 
     def get_current_session(self, now_utc: datetime) -> str:
-        if "BTC" in getattr(self, "symbol", "XAUUSD").upper():
-            return "CRYPTO_24_7"
         h = now_utc.hour + now_utc.minute / 60.0
         if 7.0 <= h < 8.5: return 'BLACKOUT_PRE_LONDON'
         if 1.0 <= h < 4.0: return 'ASIA_EARLY'
@@ -394,19 +392,16 @@ class CloudLiveTraderEngine:
         if self.daily_sl_count >= 2:
             return {'action': 'CIRCUIT_BREAKER_ACTIVE', 'message': f'Daily limit reached ({self.daily_sl_count} SLs). Trading paused until next UTC day.'}
 
-        is_btc = "BTC" in self.symbol.upper()
-        if not is_btc:
-            if now_utc.weekday() == 4 and now_utc.hour >= 18:
-                return {'action': 'WEEKEND_SHIELD_ACTIVE', 'message': 'No entries after Fri 18:00 UTC'}
-            if now_utc.weekday() in (5, 6):
-                return {'action': 'WEEKEND_MARKET_CLOSED', 'message': 'Forex markets closed on weekend'}
+        if now_utc.weekday() == 4 and now_utc.hour >= 18:
+            return {'action': 'WEEKEND_SHIELD_ACTIVE', 'message': 'No entries after Fri 18:00 UTC'}
+        if now_utc.weekday() in (5, 6):
+            return {'action': 'WEEKEND_MARKET_CLOSED', 'message': 'Forex markets closed on weekend'}
 
-        if not is_btc:
-            if session_name in ('OFF_SESSION', 'BLACKOUT_PRE_LONDON'):
-                return {'action': 'STANDBY_SESSION', 'session': session_name}
+        if session_name in ('OFF_SESSION', 'BLACKOUT_PRE_LONDON'):
+            return {'action': 'STANDBY_SESSION', 'session': session_name}
 
-            if self.last_session_traded == session_name:
-                return {'action': 'SESSION_QUOTA_FILLED', 'session': session_name, 'message': 'Max 1 trade per session'}
+        if self.last_session_traded == session_name:
+            return {'action': 'SESSION_QUOTA_FILLED', 'session': session_name, 'message': 'Max 1 trade per session'}
 
         candles = self.feed.fetch_m30_candles(limit=100)
         if len(candles) >= 20:
@@ -439,14 +434,11 @@ class CloudLiveTraderEngine:
                 # [LOCKED FINAL RULES -- 100% IDENTICAL TO DESKTOP AGENT]
 
                 # F7: Extreme Volatility Circuit Breaker -- ATR > $65.0 threshold
-                if not is_btc and atr_val > 65.0:
+                if atr_val > 65.0:
                     return {'action': 'REJECTED_EXTREME_VOL', 'message': f'ATR ${atr_val:.2f} > $65.0 threshold'}
 
-                # Calculate Structural SL distance (in dollar)
-                if is_btc:
-                    sl_dist = round(max(400.0, min(3500.0, SL_ATR_MULT * atr_val)), 2)
-                else:
-                    sl_dist = round(max(8.0, min(25.0, atr_val * SL_ATR_MULT)), 2)
+                # Calculate Structural SL distance (in dollar for Gold)
+                sl_dist = round(max(8.0, min(25.0, atr_val * SL_ATR_MULT)), 2)
 
                 # F4: Anti-BE-Trap -- ATR < 10.0
                 be_enabled = (atr_val >= 10.0)

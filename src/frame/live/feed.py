@@ -80,10 +80,10 @@ class LiveMarketFeed(QObject):
         self.bar_duration_sec = 1800
 
         # Live candle state (for CHART display — follows user-selected timeframe)
-        is_btc = "BTC" in symbol.upper()
+        self.symbol = "XAUUSD"
         self.current_candle: Optional[Dict[str, Any]] = None
-        self.last_bid = 84400.0 if is_btc else 4321.20
-        self.last_ask = round(self.last_bid + (1.5 if is_btc else 0.35), 2)
+        self.last_bid = 4321.20
+        self.last_ask = round(self.last_bid + 0.35, 2)
         self.last_tick_time = int(time.time())
         self.tick_count = 0
 
@@ -97,24 +97,27 @@ class LiveMarketFeed(QObject):
         self._last_yahoo_poll_ts = 0
         self._yahoo_price_cache = self.last_bid
 
+        # MT5 Resilience & Self-Healing Tracking
+        self._mt5_fail_count: int = 0
+        self._last_mt5_reconnect_attempt: float = 0.0
+
         # Polling timer
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._poll_tick)
 
-    def set_symbol(self, symbol: str):
-        """Switches active trading feed symbol (e.g. XAUUSD, BTCUSD)."""
-        self.symbol = symbol.upper()
+    def set_symbol(self, symbol: str = "XAUUSD"):
+        """Switches active trading feed symbol (Strictly XAUUSD Gold)."""
+        self.symbol = "XAUUSD"
         self.current_candle = None
-        is_btc = "BTC" in self.symbol
-        self.last_bid = 84400.0 if is_btc else 4321.20
-        self.last_ask = round(self.last_bid + (1.5 if is_btc else 0.35), 2)
+        self.last_bid = 4321.20
+        self.last_ask = round(self.last_bid + 0.35, 2)
         with self._yahoo_lock:
             self._yahoo_price_cache = self.last_bid
             self._last_yahoo_poll_ts = 0
         self._connect()
 
     def _get_yahoo_ticker(self) -> str:
-        return "BTC-USD" if "BTC" in self.symbol.upper() else "GC=F"
+        return "GC=F"
 
     def set_timeframe(self, tf_label: str):
         """Switches CHART DISPLAY candle timeframe (1M, 5M, 15M, 30M, 1H, 4H, 1D).
@@ -147,33 +150,20 @@ class LiveMarketFeed(QObject):
     def _find_mt5_symbol(self) -> Optional[str]:
         if not HAS_MT5:
             return None
-        is_btc = "BTC" in self.symbol.upper()
-        if is_btc:
-            candidates = ["BTCUSD", "BTCUSDT", "BTC.crypto"]
-            for cand in candidates:
-                s = mt5.symbol_info(cand)
-                if s is not None:
-                    t = mt5.symbol_info_tick(cand)
-                    if t and t.bid > 10000:
-                        if not s.visible:
-                            mt5.symbol_select(cand, True)
-                        return cand
-            return None  # Do not bind to Nasdaq stock ETFs like Mini Trust ($37)
-        else:
-            candidates = [self.symbol, "XAUUSD", "GOLD", "XAUUSD.m", "XAUUSDm", "XAUUSD_i"]
-            for cand in candidates:
-                s = mt5.symbol_info(cand)
-                if s is not None:
+        candidates = [self.symbol, "XAUUSD.vx", "XAUUSD", "GOLD", "XAUUSD.m", "XAUUSDm", "XAUUSD_i", "XAUUSD.a", "XAUUSD.r"]
+        for cand in candidates:
+            s = mt5.symbol_info(cand)
+            if s is not None:
+                if not s.visible:
+                    mt5.symbol_select(cand, True)
+                return cand
+        symbols = mt5.symbols_get()
+        if symbols:
+            for s in symbols:
+                if "XAU" in s.name.upper() or "GOLD" in s.name.upper():
                     if not s.visible:
-                        mt5.symbol_select(cand, True)
-                    return cand
-            symbols = mt5.symbols_get()
-            if symbols:
-                for s in symbols:
-                    if "XAU" in s.name.upper() or "GOLD" in s.name.upper():
-                        if not s.visible:
-                            mt5.symbol_select(s.name, True)
-                        return s.name
+                        mt5.symbol_select(s.name, True)
+                    return s.name
         return None
 
     def _connect(self):
@@ -195,14 +185,13 @@ class LiveMarketFeed(QObject):
             except Exception:
                 pass
 
-        # 2. Try Global Real-Time Feed (Yahoo Finance BTC-USD / GC=F)
+        # 2. Try Global Real-Time Feed (Yahoo Finance GC=F Gold)
         if self.active_source in ["auto", "yahoo"]:
             try:
                 p = self._fetch_yahoo_price_sync()
                 if p and p > 10.0:
-                    is_btc = "BTC" in self.symbol.upper()
                     self.last_bid = p
-                    self.last_ask = round(p + (1.5 if is_btc else 0.35), 2)
+                    self.last_ask = round(p + 0.35, 2)
                     with self._yahoo_lock:
                         self._yahoo_price_cache = p
                     self.mt5_initialized = False
@@ -251,17 +240,25 @@ class LiveMarketFeed(QObject):
         # 1. If MT5 is active, load from MT5
         if self.mt5_initialized and HAS_MT5:
             try:
-                tf_code = TIMEFRAME_MAP.get(self.current_timeframe, {}).get("mt5", 30)
-                # Map to MT5 constants
-                mt5_tf_const = getattr(mt5, f"TIMEFRAME_M{tf_code}", None)
-                if mt5_tf_const is None:
-                    mt5_tf_const = getattr(mt5, f"TIMEFRAME_H{tf_code // 60}", mt5.TIMEFRAME_M30)
-                rates = mt5.copy_rates_from_pos(self.symbol, mt5_tf_const, 0, 100)
+                mt5_map = {
+                    "1M": getattr(mt5, "TIMEFRAME_M1", 1),
+                    "5M": getattr(mt5, "TIMEFRAME_M5", 5),
+                    "15M": getattr(mt5, "TIMEFRAME_M15", 15),
+                    "30M": getattr(mt5, "TIMEFRAME_M30", 30),
+                    "1H": getattr(mt5, "TIMEFRAME_H1", 16385),
+                    "4H": getattr(mt5, "TIMEFRAME_H4", 16388),
+                    "1D": getattr(mt5, "TIMEFRAME_D1", 16408),
+                }
+                mt5_tf_const = mt5_map.get(self.current_timeframe, getattr(mt5, "TIMEFRAME_M30", 30))
+                rates = mt5.copy_rates_from_pos(self.symbol, mt5_tf_const, 0, 300)
                 if rates is not None and len(rates) > 0:
+                    now_utc = int(time.time())
+                    last_r_time = int(rates[-1]['time'])
+                    broker_offset = round((last_r_time - now_utc) / 3600.0) * 3600
                     candles = []
                     for r in rates:
                         candles.append({
-                            "time": int(r['time']),
+                            "time": int(r['time']) - broker_offset,
                             "open": float(r['open']),
                             "high": float(r['high']),
                             "low": float(r['low']),
@@ -341,12 +338,15 @@ class LiveMarketFeed(QObject):
 
         if self.mt5_initialized and HAS_MT5:
             try:
-                rates = mt5.copy_rates_from_pos(self.symbol, mt5.TIMEFRAME_M30, 0, 100)
+                rates = mt5.copy_rates_from_pos(self.symbol, mt5.TIMEFRAME_M30, 0, 300)
                 if rates is not None and len(rates) > 0:
+                    now_utc = int(time.time())
+                    last_r_time = int(rates[-1]['time'])
+                    broker_offset = round((last_r_time - now_utc) / 3600.0) * 3600
                     m30_candles = []
                     for r in rates:
                         m30_candles.append({
-                            "time": int(r['time']),
+                            "time": int(r['time']) - broker_offset,
                             "open": float(r['open']),
                             "high": float(r['high']),
                             "low": float(r['low']),
@@ -369,10 +369,10 @@ class LiveMarketFeed(QObject):
         self._fetch_and_seed_m30_from_yahoo_or_synth()
 
     def _fetch_and_seed_m30_from_yahoo_or_synth(self):
-        """Fetches 30M bars from Yahoo Finance for AI agent or generates 80 synthetic 30M bars."""
+        """Fetches 30M bars from Yahoo Finance for AI agent or generates 300 synthetic 30M bars."""
         try:
             ticker = self._get_yahoo_ticker()
-            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=30m&range=5d"
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=30m&range=1mo"
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             ctx = ssl.create_default_context()
             with urllib.request.urlopen(req, timeout=4.0, context=ctx) as resp:
@@ -398,19 +398,19 @@ class LiveMarketFeed(QObject):
                             "volume": float(v)
                         })
                 if len(candles) >= 20:
-                    if len(candles) > 100:
-                        candles = candles[-100:]
+                    if len(candles) > 300:
+                        candles = candles[-300:]
                     self._seed_m30_history_from_candles(candles)
                     return
         except Exception:
             pass
 
-        # Synthetic M30 fallback (80 bars x 1800s)
+        # Synthetic M30 fallback (300 bars x 1800s for full EMA200/ATR warmup)
         now_m30 = (int(time.time()) // self._M30_DURATION) * self._M30_DURATION
-        st_time = now_m30 - (80 * self._M30_DURATION)
+        st_time = now_m30 - (300 * self._M30_DURATION)
         p = self.last_bid
         synth_m30 = []
-        for i in range(80):
+        for i in range(300):
             t = st_time + (i * self._M30_DURATION)
             c = round(p + random.uniform(-2.5, 2.5), 2)
             h = round(max(p, c) + random.uniform(0.2, 1.8), 2)
@@ -430,10 +430,13 @@ class LiveMarketFeed(QObject):
             try:
                 t = mt5.symbol_info_tick(self.symbol)
                 if t is not None and t.bid > 0:
+                    self._mt5_fail_count = 0
                     bid = float(t.bid)
                     ask = float(t.ask)
                     spread = round(ask - bid, 2)
-                    ts = int(t.time)
+                    now_utc = int(time.time())
+                    broker_offset = round((int(t.time) - now_utc) / 3600.0) * 3600
+                    ts = int(t.time) - broker_offset
                     latency = round((time.perf_counter() - t0) * 1000, 2)
                     tick_data = {
                         "bid": bid,
@@ -446,8 +449,34 @@ class LiveMarketFeed(QObject):
                     }
                     self.last_bid = bid
                     self.last_ask = ask
+                else:
+                    self._mt5_fail_count += 1
+                    if self._mt5_fail_count > 15:
+                        self.mt5_initialized = False
             except Exception:
-                self.mt5_initialized = False
+                self._mt5_fail_count += 1
+                if self._mt5_fail_count > 15:
+                    self.mt5_initialized = False
+        else:
+            # Self-healing: Periodic background reconnection attempt to MT5 every 10 seconds
+            now_mono = time.time()
+            if getattr(self, "active_source", "auto") in ["auto", "mt5"] and HAS_MT5:
+                if now_mono - self._last_mt5_reconnect_attempt >= 10.0:
+                    self._last_mt5_reconnect_attempt = now_mono
+                    try:
+                        if mt5.initialize(timeout=2000):
+                            matched_sym = self._find_mt5_symbol()
+                            if matched_sym:
+                                self.symbol = matched_sym
+                                self.mt5_initialized = True
+                                self._mt5_fail_count = 0
+                                self.is_connected = True
+                                self.connection_changed.emit(
+                                    True, "MT5 NATIVE",
+                                    f"Live Broker Feed Restored ({matched_sym}) | 0ms IPC"
+                                )
+                    except Exception:
+                        pass
 
         # 2. Polling Global Live Feed (Yahoo GC=F)
         if tick_data is None:
@@ -547,7 +576,7 @@ class LiveMarketFeed(QObject):
             # Previous live M30 candle just rolled over in real-time
             self._m30_candle["is_closed"] = True
             self._m30_history.append(dict(self._m30_candle))
-            if len(self._m30_history) > 120:
+            if len(self._m30_history) > 350:
                 self._m30_history.pop(0)
             self.m30_candle_closed.emit(self._m30_candle)
 

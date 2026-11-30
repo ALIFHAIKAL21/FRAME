@@ -5,17 +5,20 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
-# Local data cache (large files)
+# Secrets & Local Runtime State
+.env
+logs/
+logs/*
+*.log
+*.db
+*.db-journal
 data/cache/
 data/paper_trading.db
 data/*.db
 data/bot_state.json
-*.db
-*.db-journal
-logs/
-*.log
+data/frame_instance.lock
 
-# Keep data directory structure
+# Keep directory placeholders
 !data/
 !data/.gitkeep
 !logs/
@@ -27,14 +30,38 @@ logs/
 .DS_Store
 Thumbs.db
 scratch/
+
+# Heavy Tooling, Build Outputs & Deploy Archives (NEVER push to GitHub)
+.tools/
+build_tablet/
+dist_tablet/
+deploy/xau_vps_light/
+deploy/vps_telegram_update/
+*.apk
+*.zip
+FRAME_Tablet_Standalone.html
+src/frame_tablet/www/data/
+
+# Heavy Model Weights & Processed Datasets (ignored by default)
 checkpoints/*.pt
 checkpoints/*.pth
 checkpoints/*.safetensors
 checkpoints/*.data
+checkpoints/pwf_cv_2018/*
+checkpoints/pwf_cv/*
 *.pt
 *.pth
 *.bin
 *.npy
 *.lock
-data/processed/
-logs/*
+data/processed/*
+
+# Allow ONLY minimal Desktop Cockpit models, predictions & dataset (< 35 MB total)
+!checkpoints/pwf_cv_2018/
+!checkpoints/pwf_cv_2018/moment_fold4.pt
+!checkpoints/pwf_cv_2018/mamba_fold4.pt
+!checkpoints/predictions_moment_98k_fold4_2018.npy
+!checkpoints/predictions_mamba_98k_fold4_2018.npy
+!checkpoints/predictions_lgbm_smc_98k.npy
+!checkpoints/lgbm_smc_sniper_dual_expert.joblib
+!data/processed/xauusd_m30_labeled_15ch_98k.parquet

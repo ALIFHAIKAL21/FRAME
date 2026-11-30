@@ -196,7 +196,7 @@ if api_mode:
             st.json({
                 "status": "online",
                 "is_armed": getattr(cloud_eng, "is_armed", True),
-                "symbol": getattr(cloud_eng, "symbol", "BTCUSD"),
+                "symbol": getattr(cloud_eng, "symbol", "XAUUSD"),
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                 "broker": {
                     "cash": cloud_eng.broker.cash,
@@ -399,17 +399,17 @@ if selected_mode == "🔴 LIVE REALTIME TRADER":
         st.markdown("### 🎛️ CONTROLS")
         st.caption("Live Realtime Market Simulator")
 
-        # Target Trading Asset
+        # Target Trading Asset (Locked strictly to XAU/USD)
         cloud_eng = get_cloud_engine()
-        cur_sym = getattr(cloud_eng, "symbol", "BTCUSD")
-        pair_idx = 1 if "BTC" in cur_sym else 0
-        asset_choice = st.selectbox(
-            "Target Trading Asset:",
-            ["XAU/USD (Spot Gold)", "BTC/USD (Bitcoin Crypto)"],
-            index=pair_idx
+        selected_sym = "XAUUSD"
+        st.markdown(
+            """<div style="background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.3); border-radius: 4px; padding: 6px 10px; margin-bottom: 8px;">
+            <b style="color: #eab308; font-size: 11px;">TARGET ASSET:</b>
+            <span style="color: #f8fafc; font-weight: bold; font-size: 11px;"> XAU/USD (Spot Gold M30)</span>
+            </div>""",
+            unsafe_allow_html=True
         )
-        selected_sym = "BTCUSD" if "BTC" in asset_choice else "XAUUSD"
-        if selected_sym != cloud_eng.symbol:
+        if cloud_eng.symbol != selected_sym:
             cloud_eng.symbol = selected_sym
             cloud_eng.feed.set_symbol(selected_sym)
             cloud_eng.save_state()
@@ -559,8 +559,8 @@ if selected_mode == "🔴 LIVE REALTIME TRADER":
             </div>
             """, unsafe_allow_html=True)
 
-                # 3. Live Candlestick Chart (Official TradingView Global Real-Time Stream)
-        active_tv_sym = "BINANCE:BTCUSDT" if "BTC" in getattr(cloud_eng, "symbol", "BTCUSD") else "OANDA:XAUUSD"
+                # 3. Live Candlestick Chart (Official TradingView Global Real-Time Stream - XAU/USD)
+        active_tv_sym = "OANDA:XAUUSD"
         st.markdown(f"#### LIVE {cloud_eng.symbol} TRADINGVIEW GLOBAL REAL-TIME STREAM")
         if pos is not None:
             dir_badge_color = "#1d4ed8" if pos['direction'] == "BUY" else "#ea580c"
@@ -759,7 +759,7 @@ elif selected_mode == "🔬 SIMULASI BACKTEST HISTORIS":
 
         b_period_mode = st.selectbox(
             "Audit Time Scope:",
-            ["Annual Presets", "Single Month", "Custom Month Range", "Multi-Year (2021-2026)"]
+            ["Annual Presets", "Single Month", "Custom Month Range", "Multi-Year (2023-2026)"]
         )
 
         b_year = "2026"
@@ -767,28 +767,38 @@ elif selected_mode == "🔬 SIMULASI BACKTEST HISTORIS":
         b_end_m = ""
 
         if b_period_mode == "Annual Presets":
-            b_year = st.selectbox("Select Year:", ["2026", "2025", "2024", "2023", "2022"])
+            b_year = st.selectbox("Select Year:", ["2026", "2025", "2024", "2023"])
         elif b_period_mode == "Single Month":
-            all_m = ["2026-08", "2026-07", "2026-06", "2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08"]
+            all_m = ["2026-10", "2026-09", "2026-08", "2026-07", "2026-06", "2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08", "2025-07", "2025-06", "2025-05", "2025-04", "2025-03", "2025-02", "2025-01", "2024-12", "2024-11", "2024-10", "2024-09", "2024-08", "2024-07", "2024-06", "2024-05", "2024-04", "2024-03", "2024-02", "2024-01", "2023-12", "2023-11", "2023-10", "2023-09", "2023-08", "2023-07", "2023-06", "2023-05", "2023-04", "2023-03", "2023-02", "2023-01"]
             b_start_m = st.selectbox("Select Month:", all_m)
             b_end_m = b_start_m
         elif b_period_mode == "Custom Month Range":
-            all_m = ["2026-08", "2026-07", "2026-06", "2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08"]
-            b_start_m = st.selectbox("Start Month:", all_m, index=7)
+            all_m = ["2026-10", "2026-09", "2026-08", "2026-07", "2026-06", "2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08", "2025-07", "2025-06", "2025-05", "2025-04", "2025-03", "2025-02", "2025-01", "2024-12", "2024-11", "2024-10", "2024-09", "2024-08", "2024-07", "2024-06", "2024-05", "2024-04", "2024-03", "2024-02", "2024-01", "2023-12", "2023-11", "2023-10", "2023-09", "2023-08", "2023-07", "2023-06", "2023-05", "2023-04", "2023-03", "2023-02", "2023-01"]
+            b_start_m = st.selectbox("Start Month:", all_m, index=len(all_m)-1)
             b_end_m = st.selectbox("End Month:", all_m, index=0)
 
-        b_capital = st.number_input("Starting Capital ($):", min_value=100.0, value=500.0, step=50.0)
+        b_model = st.selectbox(
+            "AI Neural Architecture:",
+            [
+                "Model 4: Model Baru (PWF-CV 2018-2026 Fold 4 Dual-Brain) [TERBARU]",
+                "Model 3: PWF-CV Fold 4 Dual-Brain (58k Bars Baseline)"
+            ]
+        )
+
+        b_capital = st.number_input("Starting Capital ($):", min_value=100.0, max_value=50000.0, value=250.0, step=250.0)
 
         b_sizing = st.selectbox(
             "Position Sizing Mode:",
             [
-                "Dual-Mode Comparison (0.01 vs Dynamic)",
+                "Dual-Mode Comparison (Base Lot vs Dynamic)",
                 "Dynamic Compounding (Scale with Equity)",
-                "Flat 0.01 Lot (Baseline Strict)"
+                "Proportional Flat Base Lot"
             ]
         )
 
-        b_max_lot = st.number_input("Max Lot Cap:", min_value=0.01, value=2.0, step=0.1)
+        b_scale = b_capital / 250.0
+        default_cap = round(0.03 * b_scale, 2)
+        b_max_lot = st.number_input("Max Lot Cap:", min_value=0.01, value=default_cap, step=0.01)
 
         st.markdown("---")
         if is_auditor:
@@ -802,14 +812,21 @@ elif selected_mode == "🔬 SIMULASI BACKTEST HISTORIS":
         if run_audit_btn:
             with st.spinner("Executing high-resolution institutional backtest simulation..."):
                 sz_clean = "dual" if "Dual" in b_sizing else ("dynamic" if "Dynamic" in b_sizing else "flat")
+                if "Model 4" in b_model:
+                    m_clean = "model_baru"
+                else:
+                    m_clean = "fold4_dual_brain"
+
+                base_lot = max(0.01, round(b_scale * 0.01, 2))
                 worker = BacktestWorker(
-                    mode=b_year if b_period_mode == "Annual Presets" else (b_period_mode if b_period_mode == "Multi-Year (2021-2026)" else f"{b_start_m} to {b_end_m}"),
+                    mode=b_year if b_period_mode == "Annual Presets" else (b_period_mode if b_period_mode == "Multi-Year (2023-2026)" else f"{b_start_m} to {b_end_m}"),
                     start_date=b_start_m,
                     end_date=b_end_m,
                     capital=b_capital,
-                    lot=0.01,
+                    lot=base_lot,
                     sizing_mode=sz_clean,
-                    max_lot=b_max_lot
+                    max_lot=b_max_lot,
+                    model_choice=m_clean
                 )
                 
                 # Run backtest directly in thread

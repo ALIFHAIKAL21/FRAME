@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#06090e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>FRAME Tablet Edition - XAU/USD M30</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- TOP APP HEADER -->
+        <header class="app-header">
+            <div class="brand-section">
+                <span class="brand-title">FRAME // TABLET</span>
+                <span class="badge-local">100% LOKAL • TANPA SERVER</span>
+            </div>
+
+            <nav class="station-nav">
+                <button id="tab-chart-btn" class="nav-tab active">CHART REAL-TIME</button>
+                <button id="tab-backtest-btn" class="nav-tab">SIMULASI AUDIT</button>
+            </nav>
+
+            <div class="header-meta">
+                <div class="meta-item">
+                    <span class="meta-label">SALDO AKUN</span>
+                    <span id="header-balance" class="meta-val">$250.00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN VIEW AREA -->
+        <main class="main-content">
+            <!-- STATION 1: LIVE CHART -->
+            <section id="station-chart" class="station-view active">
+                <div class="chart-header-bar">
+                    <div class="chart-symbol-info">
+                        <span class="symbol-name">XAU/USD M30</span>
+                        <div class="live-ticker-strip">
+                            <span class="pulse-dot">●</span>
+                            <span>BID: <b id="b-bid" class="val">--</b></span>
+                            <span>ASK: <b id="b-ask" class="val">--</b></span>
+                            <span>SPD: <b id="b-spd" class="val">--</b></span>
+                        </div>
+                        <span id="symbol-ohlc" class="symbol-ohlc">Memuat data lilin harga...</span>
+                    </div>
+                    <div class="chart-nav-controls">
+                        <button id="btn-prev-candle" class="btn-chart-nav" title="Lilin Sebelumnya">&lt; Lilin Lalu</button>
+                        <button id="btn-next-candle" class="btn-chart-nav" title="Lilin Berikutnya">Lilin Maju &gt;</button>
+                        <button id="btn-latest-candle" class="btn-chart-nav" title="Lompat ke Terkini">Terkini</button>
+                    </div>
+                </div>
+
+                <div class="chart-canvas-wrapper">
+                    <div id="chart-container"></div>
+                    <div id="sniper_zone_band">
+                        <div id="sniper_zone_label" class="sniper-band-label">AREA MASUK TERBAIK</div>
+                    </div>
+
+                    <!-- Pinned Real-Time Neural Diagnostic & Raw Brain Card (Identical to Desktop Cockpit) -->
+                    <div id="neural_diag_card" class="neural-diag-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="pulse-dot">●</span> SYSTEM DIAGNOSTIC // NEURAL BRAIN
+                            </div>
+                            <div id="btn-toggle-neural" class="toggle-btn" title="Kecilkan / Besarkan">[—]</div>
+                        </div>
+                        <div id="neural-card-content" class="card-content">
+                            <div class="sec-label">1. SYSTEM REAL-TIME DIAGNOSTIC</div>
+                            <div class="diag-grid">
+                                <div class="diag-row"><span class="key">Source Engine</span><span class="val highlight-green" id="diag-source">MT5 Native IPC [0ms]</span></div>
+                                <div class="diag-row"><span class="key">Active Symbol</span><span class="val" id="diag-symbol">XAU/USD (Gold)</span></div>
+                                <div class="diag-row"><span class="key">Timeframe</span><span class="val highlight-blue">M30 (Institutional)</span></div>
+                                <div class="diag-row"><span class="key">Model Arch</span><span class="val" id="diag-model">MOMENT-1-large + Mamba</span></div>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <div class="sec-label">2. ML/DL PREDICTION (RAW BRAIN)</div>
+                            <div class="signal-container">
+                                <div class="signal-action" id="ml-action">HOLD / NEUTRAL</div>
+                                <div class="signal-conf" id="ml-conf">CONF: 45.2%</div>
+                            </div>
+
+                            <div class="probs-container">
+                                <div class="prob-row">
+                                    <span class="prob-label">HOLD (NEUTRAL)</span>
+                                    <div class="prob-bar-bg"><div class="prob-bar-fill hold-fill" id="bar-hold" style="width: 45.2%;"></div></div>
+                                    <span class="prob-pct" id="pct-hold">45.2%</span>
+                                </div>
+                                <div class="prob-row">
+                                    <span class="prob-label">BUY (+2.7R)</span>
+                                    <div class="prob-bar-bg"><div class="prob-bar-fill buy-fill" id="bar-buy" style="width: 26.4%;"></div></div>
+                                    <span class="prob-pct" id="pct-buy">26.4%</span>
+                                </div>
+                                <div class="prob-row">
+                                    <span class="prob-label">SELL (-2.7R)</span>
+                                    <div class="prob-bar-bg"><div class="prob-bar-fill sell-fill" id="bar-sell" style="width: 28.4%;"></div></div>
+                                    <span class="prob-pct" id="pct-sell">28.4%</span>
+                                </div>
+                            </div>
+
+                            <div class="mamba-grid">
+                                <div class="mamba-box">
+                                    <div class="mamba-title">MAMBA BULL TRAP</div>
+                                    <div class="mamba-val" id="mamba-bull">3.4% <span class="tag-safe">[SAFE]</span></div>
+                                </div>
+                                <div class="mamba-box">
+                                    <div class="mamba-title">MAMBA BEAR TRAP</div>
+                                    <div class="mamba-val" id="mamba-bear">4.8% <span class="tag-safe">[SAFE]</span></div>
+                                </div>
+                            </div>
+
+                            <div class="mechanics-row">
+                                <span>ATR: <b id="val-atr">$18.50</b></span>
+                                <span>•</span>
+                                <span>SL: <b id="val-sl-mechanics">20.00p</b></span>
+                                <span>•</span>
+                                <span>TP: <b id="val-tp-mechanics">+2.7R Runner</b></span>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <div class="sec-label" style="color: #38bdf8;">3. FEATURE WEIGHTS & SMC STRUCTURE</div>
+                            <div class="feature-grid">
+                                <div class="feature-row"><span class="f-key">SMI Momentum</span><span class="f-val" id="feat-smi">Neutral (0.0)</span></div>
+                                <div class="feature-row"><span class="f-key">MA Cross (9x21)</span><span class="f-val" id="feat-ma">Flat (0.0x ATR)</span></div>
+                                <div class="feature-row"><span class="f-key">Multi-Trend (EMA)</span><span class="f-val" id="feat-trend">Neutral / Sideways</span></div>
+                                <div class="feature-row"><span class="f-key">Order Block / SMC</span><span class="f-val" id="feat-ob">Equilibrium / Fair Value</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTTOM HUD CARD -->
+                <div class="bottom-hud-card">
+                    <div class="hud-cell hud-cell-signal">
+                        <div class="hud-label">PREDIKSI AI</div>
+                        <div id="hud-signal-dir" class="hud-signal-dir">MENUNGGU</div>
+                        <div id="hud-signal-conf" class="hud-signal-conf">Keyakinan: -</div>
+                    </div>
+
+                    <div class="hud-cell hud-cell-zone">
+                        <div class="hud-label">AREA MASUK TERBAIK (ZONA AMAN)</div>
+                        <div id="hud-zone-val" class="hud-zone-val">-</div>
+                    </div>
+
+                    <div class="hud-cell hud-cell-levels">
+                        <div class="hud-level-row">
+                            <span class="hud-label">BATAS RUGI (SL):</span>
+                            <span id="hud-sl-val" style="font-weight: 700;">-</span>
+                        </div>
+                        <div class="hud-level-row">
+                            <span class="hud-label">TARGET UNTUNG (TP):</span>
+                            <span id="hud-tp-val" style="font-weight: 700;">-</span>
+                        </div>
+                    </div>
+
+                    <div class="hud-cell hud-cell-advice">
+                        <div class="hud-label">PANDUAN AKSI TRADER PEMULA</div>
+                        <div id="hud-advice-box" class="hud-advice-box">
+                            Memeriksa kondisi pasar dan sinyal AI...
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STATION 2: CAUSAL BACKTEST -->
+            <section id="station-backtest" class="station-view">
+                <aside class="backtest-sidebar">
+                    <div>
+                        <div class="section-label">1. Pilih Periode Pengujian</div>
+                        <div class="chip-group">
+                            <div class="touch-chip chip-year active" data-year="2026">2026 (Berjalan)</div>
+                            <div class="touch-chip chip-year" data-year="2025">2025 (1 Tahun)</div>
+                            <div class="touch-chip chip-year" data-year="2024">2024 (1 Tahun)</div>
+                            <div class="touch-chip chip-year" data-year="multi">2023-2026 (Multi)</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="section-label">2. Modal Awal (USD)</div>
+                        <div class="chip-group">
+                            <div class="touch-chip chip-capital active" data-capital="250">$250</div>
+                            <div class="touch-chip chip-capital" data-capital="500">$500</div>
+                            <div class="touch-chip chip-capital" data-capital="1000">$1,000</div>
+                            <div class="touch-chip chip-capital" data-capital="2500">$2,500</div>
+                            <div class="touch-chip chip-capital" data-capital="5000">$5,000</div>
+                            <div class="touch-chip chip-capital" data-capital="10000">$10,000</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="section-label">3. Manajemen Ukuran Lot</div>
+                        <div class="chip-group">
+                            <div class="touch-chip chip-sizing active" data-sizing="dynamic">Dinamis</div>
+                            <div class="touch-chip chip-sizing" data-sizing="flat">Tetap (0.01L)</div>
+                        </div>
+                    </div>
+
+                    <div class="model-info-card">
+                        <strong style="color: var(--gold);">ARSITEKTUR MODEL:</strong><br>
+                        Model 4: Dual-Brain (MOMENT-1-large 385M + Mamba SSM Anti-Trap) dengan Manajemen Risiko 4-Tahap.
+                    </div>
+
+                    <button id="btn-run-sim" class="btn-run-simulation">
+                        &#9654; JALANKAN SIMULASI HISTORIS
+                    </button>
+                </aside>
+
+                <div class="backtest-results-container">
+                    <!-- 6 METRICS STRIP -->
+                    <div class="metrics-strip">
+                        <div class="metric-card">
+                            <span class="metric-title">Total Transaksi</span>
+                            <span id="val-total-trades" class="metric-value">0</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Tingkat Menang (Win Rate)</span>
+                            <span id="val-win-rate" class="metric-value">0.0%</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Laba Bersih (Net Profit)</span>
+                            <span id="val-net-profit" class="metric-value">$0.00</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Faktor Keuntungan (PF)</span>
+                            <span id="val-profit-factor" class="metric-value">0.00</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Penurunan Terbesar (Max DD)</span>
+                            <span id="val-max-dd" class="metric-value" style="color: var(--red);">0.0%</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Saldo Akhir</span>
+                            <span id="val-final-balance" class="metric-value" style="color: var(--green);">$0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- EQUITY GROWTH CHART -->
+                    <div class="equity-chart-section">
+                        <div class="equity-header">
+                            <span>KURVA PERTUMBUHAN MODAL (EQUITY GROWTH)</span>
+                            <span style="font-size: 10px; color: var(--text-muted);">Simulasi Causal Tanpa Bocoran Masa Depan</span>
+                        </div>
+                        <div id="equity-chart-container"></div>
+                    </div>
+
+                    <!-- TRADE JOURNAL TABLE -->
+                    <div class="journal-container">
+                        <table class="journal-table">
+                            <thead>
+                                <tr>
+                                    <th>Waktu Masuk</th>
+                                    <th>Arah</th>
+                                    <th>Harga Masuk</th>
+                                    <th>Harga Keluar</th>
+                                    <th>Lot</th>
+                                    <th>Laba/Rugi</th>
+                                    <th>Saldo Akun</th>
+                                    <th>Alasan Keluar Posisi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="journal-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 12px;">
+                                        Menunggu simulasi dijalankan...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+    </script>
+    <script src="js/lightweight-charts.standalone.production.js"></script>
+    <script src="data/xauusd_tablet_data.js"></script>
+    <script src="js/advisor.js"></script>
+    <script src="js/backtest-engine.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+

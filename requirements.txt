@@ -44,6 +44,18 @@ sqlalchemy>=2.0.0
 # ONNX Runtime (Cloud neural inference - CPU only, lightweight)
 onnxruntime>=1.17.0
 
-# PyTorch (Desktop only - not required for cloud ONNX inference)
-torch
+# PyTorch & Pretrained Foundation Model Stack (Desktop Cockpit / Training)
+torch>=2.1.0
+transformers>=4.40.0
+peft>=0.10.0
+safetensors>=0.4.0
+huggingface_hub>=0.23.0
+
+# Desktop Cockpit GUI & Charts
+PySide6>=6.6.0
+matplotlib>=3.8.0
+psutil>=5.9.0
+
+# MetaTrader 5 Live Feed & Execution (Windows)
+MetaTrader5>=5.0.0
 

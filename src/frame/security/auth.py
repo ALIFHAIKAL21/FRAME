@@ -199,8 +199,8 @@ class AdvancedAuthManager:
     # -------------------------------------------------------------
     # Session Token Management
     # -------------------------------------------------------------
-    def create_session_token(self, username: str, role: str, valid_hours: int = 12) -> str:
-        """Generates an HMAC-signed session token with expiration timestamp."""
+    def create_session_token(self, username: str, role: str, valid_hours: int = 8760) -> str:
+        """Generates an HMAC-signed session token with expiration timestamp (defaults to 1 year for trusted desktop)."""
         exp = int(time.time() + (valid_hours * 3600))
         payload = f"{username}|{role}|{exp}"
         signature = hmac.new(JWT_SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()

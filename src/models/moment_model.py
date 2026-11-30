@@ -175,12 +175,18 @@ class PretrainedMOMENTClassifier(nn.Module):
         self.num_classes = num_classes
         self.d_model = 1024
 
-        # 1. Unduh / muat weights AutonLab/MOMENT-1-large jika belum ada
+        # 1. Unduh / muat weights AutonLab/MOMENT-1-large jika belum ada (utamakan local cache offline)
         if weights_path is None:
-            weights_path = hf_hub_download("AutonLab/MOMENT-1-large", "model.safetensors")
+            try:
+                weights_path = hf_hub_download("AutonLab/MOMENT-1-large", "model.safetensors", local_files_only=True)
+            except Exception:
+                weights_path = hf_hub_download("AutonLab/MOMENT-1-large", "model.safetensors")
 
-        # 2. Inisialisasi T5EncoderModel dengan konfigurasi flan-t5-large
-        t5_cfg = T5Config.from_pretrained("google/flan-t5-large")
+        # 2. Inisialisasi T5EncoderModel dengan konfigurasi flan-t5-large (offline fast-load)
+        try:
+            t5_cfg = T5Config.from_pretrained("google/flan-t5-large", local_files_only=True)
+        except Exception:
+            t5_cfg = T5Config.from_pretrained("google/flan-t5-large")
         base_encoder = T5EncoderModel(t5_cfg)
 
         # 3. Muat bobot resmi pretrained MOMENT-1-large

@@ -1,26 +1,3 @@
-﻿"""
-XAU_DEEP_SNIPER â€” CORRECTED Pretrained MOMENT-1-large Training (15 Channels)
-=============================================================================
-PERBAIKAN POINT 1: Menggunakan backbone T5 pretrained ASLI dari HuggingFace
-dengan transfer learning yang benar.
-
-Strategi Transfer Learning:
-- Backbone T5 encoder (24 layers): DIMUAT dari MOMENT safetensors + encoder
-  weights dari best_moment_pretrained_lora.pt (encoder compatible)
-- patch_embed 15ch: Inisialisasi BARU (lama = 12ch, tidak kompatibel)
-- LoRA adapters: BARU (fine-tune ulang di atas backbone yang sudah pretrained)
-- Classification head: BARU
-
-Hyperparameter yang benar untuk pretrained fine-tuning:
-- lr: 5e-5  (10x lebih kecil â€” pretrained butuh lr rendah agar tidak lupa)
-- epochs: 50, patience: 7 (beri cukup waktu konvergen)
-- lora_r: 16 (cukup kapasitas, kurang risiko overfit)
-- batch_size: 64, gradient_accumulation: 2 (effective 128)
-
-Run:
-  .venv\\Scripts\\python.exe scripts\\train_moment_15ch_pretrained.py
-"""
-
 import sys
 import os
 import time
@@ -61,14 +38,27 @@ N_CHANNELS      = 15
 SEQ_LEN         = 64
 PATCH_LEN       = 8
 
-SAFETENSOR_PATH = (
-    r"C:\Users\haika\.cache\huggingface\hub"
-    r"\models--AutonLab--MOMENT-1-large"
-    r"\snapshots\ca58581bc7bea2ebed4e80dc0a3e4b8b609c6ecc"
-    r"\model.safetensors"
-)
+def get_safetensor_path():
+    default_p = pathlib.Path(
+        r"C:\Users\haika\.cache\huggingface\hub"
+        r"\models--AutonLab--MOMENT-1-large"
+        r"\snapshots\ca58581bc7bea2ebed4e80dc0a3e4b8b609c6ecc"
+        r"\model.safetensors"
+    )
+    if default_p.exists():
+        return str(default_p)
+    try:
+        from huggingface_hub import hf_hub_download
+        return hf_hub_download(repo_id="AutonLab/MOMENT-1-large", filename="model.safetensors")
+    except Exception:
+        from huggingface_hub import snapshot_download
+        cached_dir = snapshot_download(repo_id="AutonLab/MOMENT-1-large")
+        sf = pathlib.Path(cached_dir) / "model.safetensors"
+        return str(sf)
+
 CHECKPOINT_OLD  = project_root / "checkpoints" / "best_moment_pretrained_lora.pt"
 CHECKPOINT_NEW  = project_root / "checkpoints" / "best_moment_15ch_pretrained_lora.pt"
+
 REPORT_OUT      = project_root / "reports" / "model_15ch_pretrained_training_report.json"
 
 ACTION_CLASSES  = {0: "HOLD", 1: "BUY_1R", 2: "BUY_2R", 3: "SELL_1R", 4: "SELL_2R"}
@@ -150,16 +140,13 @@ class PretrainedMOMENT15ch(nn.Module):
         base_encoder = T5EncoderModel(t5_cfg)
 
         # â”€â”€ STEP 2: Load MOMENT-1-large safetensors weights â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        if not pathlib.Path(SAFETENSOR_PATH).exists():
-            raise FileNotFoundError(
-                f"MOMENT safetensors tidak ditemukan di:\n{SAFETENSOR_PATH}\n"
-                "Jalankan: python -c \"from huggingface_hub import snapshot_download; "
-                "snapshot_download('AutonLab/MOMENT-1-large')\""
-            )
-        print("   [2] Loading MOMENT-1-large pretrained weights dari local cache...")
-        state_dict = safetensors.torch.load_file(SAFETENSOR_PATH, device="cpu")
+        sf_path = get_safetensor_path()
+        print(f"   [2] Loading MOMENT-1-large pretrained weights from {sf_path}...")
+        state_dict = safetensors.torch.load_file(sf_path, device="cpu")
         miss, unexp = base_encoder.load_state_dict(state_dict, strict=False)
         print(f"       Backbone loaded. Missing: {len(miss)}, Unexpected: {len(unexp)}")
+        del state_dict
+        import gc; gc.collect()
 
         # â”€â”€ STEP 3: Pasang LoRA adapters baru â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         print("   [3] Applying fresh LoRA adapters (r={}, alpha={})...".format(lora_r, lora_alpha))

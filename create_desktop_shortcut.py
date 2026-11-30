@@ -12,17 +12,22 @@ icon_file = project_root / "assets" / "frame_icon.ico"
 root_exe = project_root / "FRAME.exe"
 dist_exe = project_root / "dist" / "FRAME" / "FRAME.exe"
 
-if root_exe.exists():
+# Prioritize live virtualenv pythonw to guarantee live source code synchronization
+pythonw_exe = project_root / ".venv" / "Scripts" / "pythonw.exe"
+if not pythonw_exe.exists():
+    pythonw_exe = project_root / ".venv" / "Scripts" / "python.exe"
+
+if pythonw_exe.exists():
+    target_path = str(pythonw_exe)
+    target_args = f'"{project_root / "FRAME.py"}"'
+elif root_exe.exists():
     target_path = str(root_exe)
     target_args = ""
 elif dist_exe.exists():
     target_path = str(dist_exe)
     target_args = ""
 else:
-    pythonw_exe = project_root / ".venv" / "Scripts" / "pythonw.exe"
-    if not pythonw_exe.exists():
-        pythonw_exe = project_root / ".venv" / "Scripts" / "python.exe"
-    target_path = str(pythonw_exe)
+    target_path = str(sys.executable)
     target_args = f'"{project_root / "FRAME.py"}"'
 
 print(f"[SHORTCUT] Target: {target_path}")

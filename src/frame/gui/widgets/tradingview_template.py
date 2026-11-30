@@ -185,10 +185,10 @@ def get_tradingview_html(
 
         // 2. Candlestick Series
         const candleSeries = chart.addCandlestickSeries({{
-            upColor: '#00e676',
+            upColor: '#ffd700',
             downColor: '#ff5252',
             borderVisible: false,
-            wickUpColor: '#00e676',
+            wickUpColor: '#ffd700',
             wickDownColor: '#ff5252',
         }});
         const candleData = {candles_json};

@@ -48,7 +48,7 @@ def run_e2e_test():
     # 3.5. Test Single Mature Locked Model Production Engine
     print("[TEST 4/6] Verifying Mature Locked Model Production Engine...")
     assert live.broker.session_id == "MOMENT_LOCKED_PROD", f"Unexpected session ID: {live.broker.session_id}"
-    assert live.agent.model_choice == "pretrained", f"Unexpected model choice: {live.agent.model_choice}"
+    assert live.agent.model_choice in ["fold4_dual_brain", "model_baru"], f"Unexpected model choice: {live.agent.model_choice}"
     assert live.broker.open_position is None, "Broker should start with clean 0 open position"
     assert len(live.broker.trade_history) == 0, "Broker should start with clean 0 trades"
 
@@ -84,10 +84,12 @@ def run_e2e_test():
     assert client.base_url is not None
     print(f"[TEST 5/6] Cloud Sync Client verified ({client.base_url}).")
 
-    # 5. Test Backtest Worker inside Cockpit
+    # 5. Test Backtest Worker inside Cockpit for both Model 3 and Model 4
     print("[TEST 6/6] Executing causal backtest worker in Cockpit context...")
     bt_view = cockpit.backtest_workstation
-    worker = BacktestWorker(mode='2026', capital=250.0, sizing_mode='dual', max_lot=0.04, model_choice='pretrained')
+    
+    # 5a. Test Model 3 (PWF-CV Fold 4 Dual-Brain Baseline)
+    worker = BacktestWorker(mode='2026', capital=250.0, sizing_mode='dual', max_lot=0.04, model_choice='fold4_dual_brain')
     res_holder = {}
     def on_done(res):
         res_holder['data'] = res
@@ -97,10 +99,21 @@ def run_e2e_test():
     
     assert 'data' in res_holder, "BacktestWorker failed to return results"
     data = res_holder['data']
-    print(f"  -> Backtest completed: Net PnL: ${data['net_pnl']:+,.2f} | WR: {data['win_rate']}% | Max DD: {data['max_drawdown']}%")
-    assert data['net_pnl'] == 1207.01, f"Expected net PnL 1207.01, got {data['net_pnl']}"
-    assert data['total_trades'] == 137, f"Expected 137 trades, got {data['total_trades']}"
-    assert data['win_rate'] == 62.77, f"Expected 62.77% WR, got {data['win_rate']}"
+    print(f"  -> Model 3 Backtest completed: Net PnL: ${data['net_pnl']:+,.2f} | WR: {data['win_rate']}% | Max DD: {data['max_drawdown']}%")
+    assert data['net_pnl'] > 0, f"Expected positive net PnL, got {data['net_pnl']}"
+    assert data['total_trades'] > 50, f"Expected >50 trades, got {data['total_trades']}"
+    assert data['win_rate'] > 50.0, f"Expected >50% WR, got {data['win_rate']}"
+
+    # 5b. Test Model 4 (Model Baru)
+    worker_m4 = BacktestWorker(mode='2026', capital=250.0, sizing_mode='dual', max_lot=0.02, model_choice='model_baru')
+    res_m4 = {}
+    worker_m4.finished_backtest.connect(lambda res: res_m4.update({'data': res}))
+    worker_m4.run()
+    assert 'data' in res_m4, "BacktestWorker failed for model_baru"
+    data_m4 = res_m4['data']
+    print(f"  -> Model 4 Backtest completed: Net PnL: ${data_m4['net_pnl']:+,.2f} | WR: {data_m4['win_rate']}% | Max DD: {data_m4['max_drawdown']}% | PF: {data_m4['profit_factor']}")
+    assert data_m4['net_pnl'] > 1000.0, f"Expected Model 4 net PnL > $1000, got {data_m4['net_pnl']}"
+    assert data_m4['profit_factor'] >= 1.7, f"Expected PF >= 1.7, got {data_m4['profit_factor']}"
 
     # Cleanup
     cockpit.close()

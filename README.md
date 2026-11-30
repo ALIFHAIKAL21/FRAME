@@ -1,0 +1,288 @@
+# XAU Deep Sniper — Dual-Brain Time-Series ML System (XAU/USD M30)
+
+Sistem riset kuantitatif berbasis **Deep Learning Time-Series** untuk mendeteksi peluang arah dan kualitas timing entry pada pasangan **XAU/USD (Gold)** timeframe **30 menit (M30)**.
+
+Proyek ini menggabungkan dua model Machine Learning dengan peran yang saling melengkapi (**Orthogonal Dual-Brain Architecture**):
+1. **MOMENT-1-large + LoRA (*Direction Sniper*)** — Foundation Transformer 344.5M parameter untuk membaca struktur tren makro 64 bar dan memprediksi aksi (`HOLD`, `BUY 1R/2R`, `SELL 1R/2R`).
+2. **Micro-BiMamba4TS (*Trap Gate Spotter*)** — Bidirectional Selective State Space Model (310,210 parameter) untuk mendeteksi jebakan pembalikan harga cepat (*bull/bear trap*) dalam 1–2 bar ke depan dan mem-veto sinyal berisiko.
+
+> **Ringkasan Cepat (30 Detik):** Input `64 bar × 15 fitur stasioner` diproses paralel oleh **MOMENT** (prediksi arah) dan **Mamba** (detektor jebakan). Sinyal hanya dieksekusi jika MOMENT percaya diri **dan** Mamba menyatakan kondisi aman dari trap, lalu dikawal oleh manajemen risiko deterministik.
+
+---
+
+## 1. Dataset, Preprocessing & Splitting
+
+### 1.1 Dataset Raw & Fitur Scale-Free
+- **Sumber Raw:** Data historis MetaTrader 5 (MT5) XAU/USD M30 ([`data/raw/xauusd_m30_raw.csv`](data/raw/xauusd_m30_raw.csv)) sebanyak **99,000 bar** (`2018-05-07` s.d. `2026-10-02` UTC / 8.41 tahun) serta kalender berita High-Impact USD ([`data/raw/high_impact_calendar.csv`](data/raw/high_impact_calendar.csv), 273 event).
+- **Data Cleaning ([`src/pipeline/clean.py`](src/pipeline/clean.py)):** Menghapus bar akhir pekan, menandai zona rollover spread lebar (`21:00–22:00 UTC`), menandai *news blackout*, dan melakukan *clamping* pada 4 *bad tick* tanpa menghapus bar agar kontinuitas deret waktu terjaga.
+- **Scale-Free Features (15 Channel × 64 Bar):** Harga nominal emas (`$1,160–$5,598`) **tidak** dimasukkan mentah ke model agar model tahan terhadap pergeseran level harga antar tahun. Setelah memotong 127 bar *warmup*, tersisa **98,873 bar** valid ([`data/processed/xauusd_m30_labeled_15ch_98k.parquet`](data/processed/xauusd_m30_labeled_15ch_98k.parquet)):
+  - **Ch 1–4:** OHLC ternormalisasi `(Harga - EMA_64(Close)) / ATR_64`.
+  - **Ch 5:** `volume_zscore` (rolling 128 bar, *clipped* `[-5, 5]`).
+  - **Ch 6–9:** Indikator teknikal kausal (`SMA 9×21 spread / ATR`, `SMI`, histogram SMI, zona reversal).
+  - **Ch 10–12:** Fitur struktur pasar (`Order Block`, `Liquidity Sweep`, `Valuation Regime` berbasis fraktal 5-bar kausal).
+  - **Ch 13–15:** Fitur makro timeframe H4 (`trend velocity`, `market structure`, `expansion persistence`) dengan `.shift(1)` ketat (*zero lookahead*).
+
+```mermaid
+flowchart LR
+    R1["MT5 XAU/USD M30 (99,000 Bar)"] --> CL["Cleaning: Weekend, Rollover, Bad Tick"]
+    R2["High-Impact News CSV (273 Event)"] --> CL
+    CL --> FE["Transformasi 15 Channel Scale-Free + H4 Causal Shift"]
+    FE --> TRM["Trim 127 Bar Warmup -> 98,873 Bar Siap Pakai"]
+```
+
+---
+
+### 1.2 Labeling Dataset (Per Model)
+Karena kedua model memiliki tugas berbeda, target label dibuat terpisah untuk masing-masing model.
+
+#### 1.2.1 Labeling Model 1 — MOMENT (5-Class Triple Barrier)
+Setiap bar disimulasikan ke depan maksimal `16 bar` (8 jam) ([`src/labeling/triple_barrier.py`](src/labeling/triple_barrier.py)) dengan Stop Loss struktural (`1.0–3.5 × ATR`) dan potongan biaya (`spread 0.75 pip + komisi $0.035/oz`). Jika TP dan SL tersentuh di bar yang sama, SL dianggap kena lebih dulu (*worst-case rule*):
+- `0: HOLD` (39.82%) — tidak ada keunggulan bersih.
+- `1: BUY_1R` (15.78%) & `2: BUY_2R` (13.58%) — target `+1R` / `+2R` tercapai.
+- `3: SELL_1R` (15.88%) & `4: SELL_2R` (14.95%) — target `+1R` / `+2R` tercapai.
+
+```mermaid
+flowchart TD
+    L1["Bar t: Hitung Structural SL (1.0-3.5x ATR) & TP 1R/2R (+ Biaya)"] --> L2["Simulasi 16 Bar Ke Depan (t+1 s.d. t+16)"]
+    L2 --> L3{"TP atau SL Tersentuh?"}
+    L3 -->|"Keduanya di Bar Sama / SL Kena"| C0["Label 0: HOLD"]
+    L3 -->|"Tidak Kena (Time Barrier)"| C0
+    L3 -->|"TP BUY Kena Dulu"| CB["Label 1 (BUY_1R) / Label 2 (BUY_2R)"]
+    L3 -->|"TP SELL Kena Dulu"| CS["Label 3 (SELL_1R) / Label 4 (SELL_2R)"]
+```
+
+#### 1.2.2 Labeling Model 2 — Mamba (2-Class Directional Trap)
+Mendeteksi jebakan likuiditas cepat dalam **2 bar ke depan (`t+1, t+2`)**:
+- `Bull Trap = 1`: Bar `t` tutup naik (`close_t > close_{t-1}`), tetapi dalam 2 bar harga turun `>= 1.4 × ATR(14)` dan kenaikan lanjutan `< 0.6 × ATR(14)`.
+- `Bear Trap = 1`: Bar `t` tutup turun (`close_t < close_{t-1}`), tetapi dalam 2 bar harga naik `>= 1.4 × ATR(14)` dan penurunan lanjutan `< 0.6 × ATR(14)`.
+- Sampel diberi bobot volatilitas: `clip(ATR14 / 15.0, 0.5, 2.5)`.
+
+```mermaid
+flowchart TD
+    M1["Ambil Bar t & Horizon 2 Bar (t+1, t+2) + ATR(14)"] --> M2{"Arah Candle Bar t?"}
+    M2 -->|"Candle Naik"| M3{"Turun >= 1.4x ATR & Naik < 0.6x ATR?"}
+    M2 -->|"Candle Turun"| M4{"Naik >= 1.4x ATR & Turun < 0.6x ATR?"}
+    M3 -->|"Ya"| BT["bull_trap = 1"]
+    M3 -->|"Tidak"| B0["bull_trap = 0"]
+    M4 -->|"Ya"| ST["bear_trap = 1"]
+    M4 -->|"Tidak"| S0["bear_trap = 0"]
+    BT --> W["Output Label [2] + Bobot ATR"]
+    B0 --> W
+    ST --> W
+    S0 --> W
+```
+
+---
+
+### 1.3 Data Augmentation
+- **MOMENT:** Diterapkan **hanya saat training** (`if self.training`) pada layer `PatchEmbedding` ([`src/models/moment_model.py`](src/models/moment_model.py), [`scripts/train_moment_15ch_pretrained.py`](scripts/train_moment_15ch_pretrained.py)) berupa **Gaussian Jittering** (`std = 0.01`) dan **Temporal Patch Masking** (menutup acak `10%–12.5%` patch agar model tidak menghafal pola lokal).
+- **Mamba:** Tidak memakai augmentasi input; regularisasi dilakukan lewat *dropout* (`0.15`).
+
+```mermaid
+flowchart LR
+    X["Window Input (B, 15, 64)"] --> CHK{"Mode Training & Model MOMENT?"}
+    CHK -->|"Ya (MOMENT Train)"| J["Tambah Gaussian Jitter (std = 0.01)"]
+    J --> PM["Temporal Patch Masking (Drop 10%-12.5% Patch)"]
+    PM --> OUT1["Masuk ke Transformer Encoder"]
+    CHK -->|"Tidak (Eval / Model Mamba)"| OUT2["Bypass Tanpa Augmentasi Input"]
+```
+
+---
+
+### 1.4 Dataset Splitting (Train / Validation / Test)
+Untuk mencegah kebocoran autokorelasi (*time-series leakage*), proyek menerapkan **Expanding Purged Walk-Forward Cross-Validation (PWF-CV)** dengan jeda **Purge 16 bar + Embargo 48 bar** (total zona buang **64 bar = 32 jam** di antara Train dan OOS Test):
+- **Fold 1:** Train `2018–2022` → Buffer 64 bar → OOS Test `2023`
+- **Fold 2:** Train `2018–2023` → Buffer 64 bar → OOS Test `2024`
+- **Fold 3:** Train `2018–2024` → Buffer 64 bar → OOS Test `2025`
+- **Fold 4 (Checkpoint Terbaik/Produksi):** Train `2018–2025` (`90,208` bar) → Buffer 64 bar → OOS Test `2026` (`8,665` bar / `8,602` window)
+
+> **Catatan Transparansi Evaluasi:** Pada implementasi PWF-CV dan skrip training utama, data OOS tiap fold digunakan sebagai `val_loader` untuk *early stopping* dan pemilihan checkpoint terbaik (belum dipisahkan menjadi 3 split murni: *Train / Val / Sealed Test* di dalam tiap fold).
+
+```mermaid
+flowchart LR
+    ALL["Dataset Berurut Waktu (98,873 Bar: 2018-2026)"] --> F1["Fold 1: Train 2018-2022 | Gap 64 | Test 2023"]
+    ALL --> F2["Fold 2: Train 2018-2023 | Gap 64 | Test 2024"]
+    ALL --> F3["Fold 3: Train 2018-2024 | Gap 64 | Test 2025"]
+    ALL --> F4["Fold 4: Train 2018-2025 (90,208) | Purge 16 + Embargo 48 | OOS 2026 (8,665)"]
+```
+
+---
+
+## 2. Metode Training (Per Model)
+
+Kedua model dilatih **secara terpisah dan asimetris** (bukan *end-to-end* bersama) agar representasi pretrained MOMENT tidak rusak (*catastrophic forgetting*).
+
+### 2.1 Metode Training Model 1 — MOMENT-1-large (PEFT / LoRA + Continual PWF-CV)
+- **Transfer Learning:** Bobot dasar `AutonLab/MOMENT-1-large` (**341.23M parameter**) **dibekukan 100%**. Hanya `PatchEmbedding15ch`, adapter **LoRA** (`r=16, alpha=32, dropout=0.05` pada `q, k, v, o`), dan `ClassificationHead` yang dilatih (**3.28M parameter = 0.954%**).
+- **Loss Function ([`src/models/loss.py`](src/models/loss.py)):** `DirectionalFocalLoss` — *Class-Balanced Focal Loss* ($\gamma = 2.0$, `alpha = [0.30, 1.10, 1.20, 1.10, 1.20]`) ditambah *Directional Auxiliary BCE Loss* ($\lambda_{\text{dir}} = 0.5$) untuk mencegah prediksi terbalik arah (`BUY` vs `SELL`).
+- **Optimasi & Continual Learning ([`src/models/trainer.py`](src/models/trainer.py)):** `AdamW` (`lr = 5e-5`, `weight_decay = 0.01`), `FP16 AMP`, *gradient accumulation* `2` (effective batch `128`), `Cosine Warmup LR`, dan *early stopping* berbasis *Composite Score* (`0.4 × SignalPrec + 0.4 × DirAcc + 0.2 × MacroF1`). Fold 2–4 melakukan *warm-start* dari checkpoint fold sebelumnya.
+
+```mermaid
+flowchart LR
+    WS["Warm-Start Checkpoint Fold Sebelumnya (Fold 1 dari Pretrained)"] --> FZ["Freeze Backbone 341.2M + Aktifkan LoRA r=16 (3.28M)"]
+    FZ --> FW["Forward Batch (64 x 2 Accum, FP16 AMP)"]
+    FW --> LS["Hitung DirectionalFocalLoss (Gamma 2.0 + Aux Dir 0.5)"]
+    LS --> OP["Update AdamW (lr 5e-5) + Cosine Warmup + Grad Clip 1.0"]
+    OP --> EV{"Composite Score Membaik?"}
+    EV -->|"Ya"| SV["Simpan moment_fold4.pt"]
+    EV -->|"Tidak (Patience Habis)"| STOP["Early Stopping"]
+```
+
+### 2.2 Metode Training Model 2 — Micro-BiMamba4TS (Supervised From Scratch)
+- **Strategi:** Seluruh **310,210 parameter** dilatih dari nol per fold secara independen terhadap MOMENT.
+- **Loss Function:** `MambaDirectionalFocalLoss` (Binary Focal Loss $\gamma = 2.0$, $\alpha = 0.6$) dikalikan bobot volatilitas ATR.
+- **Optimasi & Schedule:** `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`), `CosineAnnealingLR` (`10 epoch`, `batch = 128`, *gradient clipping* `1.0`), menyimpan checkpoint terbaik berdasarkan `val_loss` terendah.
+
+```mermaid
+flowchart LR
+    INIT["Init MicroBiMamba4TS From Scratch (310,210 Params)"] --> MB["Forward Batch (128 Window x 15ch x 64 Bar)"]
+    MB --> MLS["MambaDirectionalFocalLoss (Gamma 2.0, Alpha 0.6) x ATR Weight"]
+    MLS --> MOP["AdamW (lr 1e-3) + CosineAnnealingLR (10 Epoch) + Clip 1.0"]
+    MOP --> MEV{"Val Loss Terendah?"}
+    MEV -->|"Ya"| MSV["Simpan mamba_fold4.pt"]
+    MEV -->|"Tidak"| NEXT["Lanjut Epoch Berikutnya"]
+```
+
+---
+
+## 3. Algoritma Machine Learning (Dibahas Satu per Satu)
+
+### 3.1 Model 1: `MOMENT-1-large` + LoRA (Time-Series Transformer)
+- **Algoritma Dasar:** Arsitektur **Transformer Encoder** berbasis `T5EncoderModel` (`google/flan-t5-large`, 24 layer, `d_model = 1024`, 16 attention head) yang telah melalui *self-supervised pretraining* pada miliaran titik deret waktu.
+- **Mekanisme Kerja:**
+  1. Matriks input `(B, 15, 64)` dipecah menjadi **8 patch non-overlapping** masing-masing 8 bar (`15 × 8 = 120` dimensi/patch).
+  2. Proyeksi linear + *positional embedding* mengubah 8 patch menjadi token laten `(B, 8, 1024)`.
+  3. 24 blok *Multi-Head Self-Attention* memodelkan relasi makro antar segmen waktu 4-jaman sepanjang window 32 jam.
+  4. **LoRA (Low-Rank Adaptation):** Matriks atensi asli $W_0$ tetap beku, dan adaptasi pola XAU/USD dipelajari lewat jalur paralel berperingkat rendah pada `q, k, v, o`:
+     $$h = W_0 x + \frac{\alpha}{r} (B A x), \quad r = 16$$
+  5. *Mean pooling* pada 8 token menghasilkan vektor `1024-d` yang dipetakan ke 5 probabilitas kelas aksi.
+
+```mermaid
+flowchart LR
+    I["Input Tensor (B, 15, 64)"] --> P["Patchify 8x8 -> (B, 8, 120)"]
+    P --> E["Linear Projection + PosEmb -> (B, 8, 1024)"]
+    E --> T["24x T5 Transformer Encoder (Frozen + LoRA q,k,v,o)"]
+    T --> MP["Mean Pooling -> (B, 1024)"]
+    MP --> H["LayerNorm + Dropout + Linear Head"]
+    H --> O["Softmax 5 Kelas (HOLD, BUY 1R/2R, SELL 1R/2R)"]
+```
+
+### 3.2 Model 2: `Micro-BiMamba4TS` (Bidirectional Selective State Space Model)
+- **Algoritma Dasar ([`src/models/mamba_model.py`](src/models/mamba_model.py)):** **Selective State Space Model (S6)** murni PyTorch tanpa *Self-Attention*. Jika Transformer merata-ratakan konteks melalui bobot atensi, SSM melacak dinamika sistem kontinu–diskrit bar demi bar.
+- **Mekanisme Kerja:**
+  1. Input `(B, 15, 64)` diproyeksikan ke ruang laten `(B, 64, 128)`.
+  2. Data dipindai oleh **2 layer Forward** dan **2 layer Backward** (urutan waktu dibalik) secara paralel.
+  3. Di dalam setiap blok `FastSelectiveSSM`:
+     - Sinyal melewati *causal depthwise* `Conv1d (kernel=4)` + aktivasi `SiLU` dan cabang gerbang perkalian $z$.
+     - Model menghitung parameter selektif yang **bergantung pada input saat itu**: step waktu $\Delta_t$, proyeksi input $B_t$, dan proyeksi output $C_t$, serta matriks peluruhan log-spaced $A$ (inisialisasi HiPPO).
+     - State rekuren $h_t$ diperbarui setiap bar:
+       $$h_t = \exp(A \Delta_t) \cdot h_{t-1} + (\Delta_t B_t) \cdot u_t, \qquad y_t = C_t h_t + D u_t$$
+  4. State bar terakhir dari arah maju (`128-d`) dan mundur (`128-d`) digabung (`256-d`), masuk ke MLP Head, lalu `Sigmoid` menghasilkan `[p_bull_trap, p_bear_trap]`.
+
+```mermaid
+flowchart LR
+    X["Input Tensor (B, 15, 64)"] --> PR["Linear Proj + LayerNorm -> (B, 64, 128)"]
+    PR --> FWD["2x Forward Selective SSM (Conv1d + S6 Recurrence)"]
+    PR --> BWD["Flip Time -> 2x Backward Selective SSM"]
+    FWD --> SF["Final State Forward (B, 128)"]
+    BWD --> SB["Final State Backward (B, 128)"]
+    SF --> CAT["Concat (B, 256) -> MLP Head (GELU)"]
+    SB --> CAT
+    CAT --> SIG["Sigmoid -> p_bull_trap, p_bear_trap"]
+```
+
+---
+
+## 4. Hasil Train / Validation / Test & Score Akhir (Checkpoint Terbaik)
+
+Evaluasi di bawah ini diambil langsung dari metadata checkpoint terbaik (**Fold 4**: [`checkpoints/pwf_cv_2018/moment_fold4.pt`](checkpoints/pwf_cv_2018/moment_fold4.pt) dan [`checkpoints/pwf_cv_2018/mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt)) serta laporan resmi [`reports/pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json).
+
+### 4.1 Metrik Klasifikasi per Model Terbaik
+| Model & Checkpoint | Epoch Terbaik | Train Metrics | Val / OOS Test Loss | Score / Metrik Klasifikasi OOS (2026) |
+| :--- | :---: | :--- | :---: | :--- |
+| **MOMENT-1-large + LoRA**<br>`moment_fold4.pt` | `7` | *Tidak tersimpan di file `.pt`* | `1.1179` | **Composite Score: `0.3097`**<br>Accuracy: `27.18%` · Macro F1: `0.2573`<br>Non-HOLD Precision: `23.37%` · Dir. Acc: `41.20%` |
+| **Micro-BiMamba4TS**<br>`mamba_fold4.pt` | `4` | *Tidak tersimpan di file `.pt`* | `0.02475` *(Focal)* | *Binary Acc/AUC tidak tersimpan di file `.pt`* |
+
+> **Insight Jujur untuk Interview:** Akurasi klasifikasi mentah 5-kelas MOMENT terlihat rendah (`27.18%`, Dir. Acc `41.20%`) karena mayoritas bar M30 bersifat *noisy* (`HOLD` 39.8%) dan sinyal mentah baru menjadi efektif setelah disaring oleh *confidence threshold* ($\tau \ge 0.32$), *Mamba trap veto*, serta manajemen rasio *Risk-Reward* (`1:1.8` hingga `1:2.7`).
+
+```mermaid
+flowchart LR
+    E1["moment_fold4.pt (Epoch 7)"] --> S1["OOS 2026 (8,602 Window): Loss 1.1179, Composite 0.3097"]
+    E2["mamba_fold4.pt (Epoch 4)"] --> S2["OOS Focal Val Loss: 0.02475"]
+    S1 --> S3["Sinyal Mentah Perlu Gating Confidence + Mamba Veto"]
+    S2 --> S3
+```
+
+### 4.2 Hasil Simulasi Trading Dual-Brain OOS & 3 Scientific Gates
+Simulasi dijalankan dengan modal awal **`$250.00`**, biaya transaksi realistis (spread, slippage, komisi), eksekusi *next-open*, dan **Monte Carlo 1,000 iterasi**:
+
+| Periode Uji (OOS) | Total Trade | Win Rate | Net PnL | Profit Factor | Sharpe Ratio | Max Drawdown |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Fold 3 (OOS 2025)** | 52 | 50.00% | `+$84.83` | 1.23 | 0.64 | 33.23% |
+| **Fold 4 (OOS 2026)** | 135 | 60.74% | `+$636.12` | 1.70 | 3.09 | 17.20% |
+| **Gabungan OOS (2025–2026)** | **187** | **57.75%** | **`+$720.95`** | **1.56** | **1.30** | **33.23%** |
+
+- **Status 3 Scientific Gates (`all_gates_passed: false`):**
+  - **Gate 1 (Sharpe $\ge 1.40$):** **FAIL** (Sharpe gabungan `1.30`; performa kuat masih terkonsentrasi di tren 2026, sedangkan 2025 masih marginal).
+  - **Gate 2 (Monte Carlo P95 DD $\le 18\%$):** **PASS** pada P95 (`-16.01%`), namun P5 *tail-risk* mencapai `-54.59%` dengan probabilitas menyentuh *circuit breaker* `99.2%`.
+  - **Gate 3 (Net Profit Factor $\ge 1.35$):** **PASS** (`PF = 1.56`).
+
+```mermaid
+flowchart TD
+    C1["moment_fold4.pt + mamba_fold4.pt"] --> BT["Simulasi OOS PWF-CV (2025 & 2026, Modal $250)"]
+    BT --> M["187 Trade | WR 57.75% | Net +$720.95"]
+    M --> G1["Gate 1: Sharpe 1.30 < 1.40 (FAIL)"]
+    M --> G2["Gate 2: MC P95 DD -16.01% (PASS, P5 -54.59%)"]
+    M --> G3["Gate 3: Net PF 1.56 >= 1.35 (PASS)"]
+    G1 --> V["Verdict: all_gates_passed = false (Perlu Penguatan Generalisasi 2025)"]
+    G2 --> V
+    G3 --> V
+```
+
+---
+
+## 5. Gambaran Keseluruhan Pipeline (End-to-End Integration)
+
+Secara menyeluruh, sistem menggabungkan **Point 1 (Data & Fitur Stasioner)** → **Point 2 (Training PWF-CV Terpisah)** → **Point 3 (Inferensi Dual-Brain: MOMENT + Mamba)** → **Point 4 (Checkpoint & Gate Risiko Deterministik)** menjadi satu alur produksi yang kausal dan bebas intervensi emosional:
+
+1. Data M30 mentah diubah menjadi tensor `15 channel × 64 bar` yang invarian terhadap level harga nominal.
+2. Pada fase riset, data dipotong secara kronologis (*Purge + Embargo*) untuk melatih **MOMENT** (arah) dan **Mamba** (anti-trap) hingga menghasilkan checkpoint Fold 4.
+3. Pada fase inferensi ([`src/frame/live/agent.py`](src/frame/live/agent.py)):
+   - **MOMENT** menghasilkan probabilitas 5 kelas. Jika keyakinan `< 0.32` atau margin atas `HOLD < 0.01`, keputusan otomatis `HOLD`.
+   - Jika MOMENT memberi sinyal `BUY`/`SELL`, **Mamba** memeriksa probabilitas trap pada arah tersebut. Bila risiko trap `>= 0.35` (live) atau `>= 0.42` (PWF-CV), transaksi **dibatalkan (Veto)**.
+   - Sinyal yang lolos masuk ke **Deterministic Risk & OMS Layer** (News Blackout, Session Window, EMA200 Trend Filter, Structural SL/TP, Breakeven `+0.75R`, Ratchet `+1.2R`, Trailing `+1.5R`, Friday Close-Out).
+
+*(Catatan repositori: selain arsitektur utama Dual-Brain MOMENT + Mamba di atas, repositori juga memuat eksperimen pendamping `Dual LightGBM SMC` di [`scripts/train_smc_lightgbm_expert.py`](scripts/train_smc_lightgbm_expert.py) serta modul workstation/cloud/tablet di `src/frame/` dan `src/frame_tablet/`.)*
+
+```mermaid
+flowchart TD
+    R["1. Raw Data: MT5 XAU/USD M30 + News Calendar"] --> P["2. Cleaning & 15-Channel Scale-Free Tensor (15 x 64)"]
+    P --> TR["3. PWF-CV Training (Purge 16 + Embargo 48 Bar)"]
+    TR --> B1["Brain 1: MOMENT-1-large + LoRA (moment_fold4.pt)"]
+    TR --> B2["Brain 2: Micro-BiMamba4TS SSM (mamba_fold4.pt)"]
+    B1 --> G1{"Conf >= 0.32 & Margin >= 0.01?"}
+    G1 -->|"Tidak"| HOLD["HOLD / Standby"]
+    G1 -->|"Ya (BUY / SELL)"| G2{"Mamba Trap >= Cutoff?"}
+    B2 --> G2
+    G2 -->|"Ya (Trap Terdeteksi)"| HOLD
+    G2 -->|"Tidak (Aman)"| OMS["4. Deterministic Risk Gate & 4-Stage OMS"]
+    OMS --> OUT["5. Output Eksekusi + Audit PWF-CV / Monte Carlo"]
+```
+
+---
+
+## Quick Start — Menjalankan Desktop Cockpit
+
+1. **Buat virtual environment & install dependencies:**
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install --upgrade pip
+   .venv\Scripts\pip.exe install -r requirements.txt
+   ```
+2. **Jalankan Desktop Cockpit:**
+   ```powershell
+   .\START_DESKTOP_COCKPIT.bat
+   ```
+   *(Atau jalankan `.venv\Scripts\python.exe FRAME.py`.)*
+   - Pada startup pertama Tab **Live Trader**, backbone `AutonLab/MOMENT-1-large` akan otomatis diunduh dari HuggingFace Hub lalu digabungkan dengan bobot ringan `moment_fold4.pt` (`13.2 MB`) & `mamba_fold4.pt` (`1.26 MB`).
+   - Tab **Causal Backtest** langsung siap dijalankan menggunakan dataset `xauusd_m30_labeled_15ch_98k.parquet` dan tensor prediksi Fold 4 di folder `checkpoints/`.

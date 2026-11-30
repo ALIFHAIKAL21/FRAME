@@ -35,8 +35,8 @@ from src.frame.gui.worker import BacktestWorker
 
 ALL_MONTHS_CHRONO = [
     f"{y}-{m:02d}"
-    for y in range(2021, 2027)
-    for m in (range(10, 13) if y == 2021 else (range(1, 9) if y == 2026 else range(1, 13)))
+    for y in range(2023, 2027)
+    for m in (range(1, 11) if y == 2026 else range(1, 13))
 ]
 ALL_MONTHS_REVERSE = list(reversed(ALL_MONTHS_CHRONO))
 
@@ -132,17 +132,7 @@ class MainWindow(QMainWindow):
         lbl_ctrl_title.setStyleSheet("font-size: 10px; font-weight: 700; color: #8b949e; letter-spacing: 1px;")
         left_layout.addWidget(lbl_ctrl_title)
 
-        # 0. Deep Learning Model (Strictly Locked to Mature Final MOMENT Model)
-        left_layout.addWidget(QLabel("Locked Neural Architecture:"))
-        self.combo_model = QComboBox()
-        self.combo_model.addItems([
-            "MOMENT-1-large Pretrained [LOCKED PRODUCTION]"
-        ])
-        self.combo_model.setEnabled(False)
-        self.combo_model.setStyleSheet("color: #00e676; font-weight: 800; background-color: #05140d; border: 1px solid #059669;")
-        left_layout.addWidget(self.combo_model)
-
-        # 1. Period Scope Selector
+        # 1. Period Scope Selector (Strictly Focused on 2023 - 2026)
         left_layout.addWidget(QLabel("Audit Time Scope:"))
         self.combo_period_mode = QComboBox()
         self.combo_period_mode.setMaxVisibleItems(10)
@@ -150,7 +140,7 @@ class MainWindow(QMainWindow):
             "Annual Presets",
             "Single Month",
             "Custom Month Range",
-            "Multi-Year (2021-2026)"
+            "Multi-Year (2023-2026)"
         ])
         left_layout.addWidget(self.combo_period_mode)
 
@@ -170,7 +160,7 @@ class MainWindow(QMainWindow):
         w_ann_layout.addWidget(QLabel("Select Year:"))
         self.combo_year = QComboBox()
         self.combo_year.setMaxVisibleItems(10)
-        self.combo_year.addItems(["2026", "2025", "2024", "2023", "2022"])
+        self.combo_year.addItems(["2026", "2025", "2024", "2023"])
         w_ann_layout.addWidget(self.combo_year)
         sub_period_layout.addWidget(self.widget_annual)
 
@@ -197,7 +187,7 @@ class MainWindow(QMainWindow):
         self.combo_range_start = QComboBox()
         self.combo_range_start.setMaxVisibleItems(12)
         self.combo_range_start.addItems(ALL_MONTHS_CHRONO)
-        self.combo_range_start.setCurrentText("2026-01")
+        self.combo_range_start.setCurrentText("2023-01")
         row_from.addWidget(self.combo_range_start)
         w_rng_layout.addLayout(row_from)
 
@@ -206,7 +196,7 @@ class MainWindow(QMainWindow):
         self.combo_range_end = QComboBox()
         self.combo_range_end.setMaxVisibleItems(12)
         self.combo_range_end.addItems(ALL_MONTHS_CHRONO)
-        self.combo_range_end.setCurrentText("2026-08")
+        self.combo_range_end.setCurrentText("2026-10")
         row_to.addWidget(self.combo_range_end)
         w_rng_layout.addLayout(row_to)
         sub_period_layout.addWidget(self.widget_range)
@@ -215,7 +205,7 @@ class MainWindow(QMainWindow):
         self.widget_multi = QWidget()
         w_mul_layout = QVBoxLayout(self.widget_multi)
         w_mul_layout.setContentsMargins(0, 0, 0, 0)
-        lbl_mul_desc = QLabel("Complete 5-Year History\n(Oct 2021 - Aug 2026 / 59 Mo)")
+        lbl_mul_desc = QLabel("Focused 4-Year Regime\n(Jan 2023 - Oct 2026 / 46 Mo)")
         lbl_mul_desc.setStyleSheet("color: #00e5ff; font-size: 10px; font-family: monospace;")
         w_mul_layout.addWidget(lbl_mul_desc)
         sub_period_layout.addWidget(self.widget_multi)
@@ -223,41 +213,46 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.frame_period_sub)
         self.combo_period_mode.currentIndexChanged.connect(self._on_period_mode_changed)
 
-        # 2. Account Capital (Locked $250 - $500 USD)
-        left_layout.addWidget(QLabel("Account Capital ($250 - $500 USD):"))
+        # 2. Account Capital ($250 - $50,000 USD Scale-Free)
+        left_layout.addWidget(QLabel("Account Capital ($250 - $50,000 USD):"))
         self.spin_capital = QDoubleSpinBox()
         self.spin_capital.setLocale(QLocale(QLocale.Language.English, QLocale.Country.UnitedStates))
-        self.spin_capital.setRange(250.0, 500.0)
-        self.spin_capital.setSingleStep(50.0)
+        self.spin_capital.setRange(250.0, 50000.0)
+        self.spin_capital.setSingleStep(250.0)
         self.spin_capital.setValue(250.0)
         self.spin_capital.setPrefix("$ ")
         self.spin_capital.setDecimals(2)
         self.spin_capital.setStyleSheet("font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700; color: #00e676;")
         left_layout.addWidget(self.spin_capital)
 
-        # Quick Preset Buttons: Strictly $250 (0.02L) and $500 (0.04L)
-        preset_row = QHBoxLayout()
-        preset_row.setSpacing(6)
-        for val, lot in [(250, 0.02), (500, 0.04)]:
-            btn = QPushButton(f"${val}")
-            btn.setStyleSheet("""
-                QPushButton {
-                    background-color: #121824;
-                    border: 1px solid #1f293d;
-                    padding: 3px 2px;
-                    font-size: 10px;
-                    font-family: monospace;
-                    color: #8b949e;
-                }
-                QPushButton:hover {
-                    background-color: #1a2333;
-                    border-color: #00bfa5;
-                    color: #f0f6fc;
-                }
-            """)
-            btn.clicked.connect(lambda _, v=val, l=lot: (self.spin_capital.setValue(float(v)), self.spin_max_lot.setValue(l)))
-            preset_row.addWidget(btn)
-        left_layout.addLayout(preset_row)
+        # Quick Multi-Capital Presets: 2 rows ($250, $500, $1k) and ($2.5k, $5k, $10k)
+        presets_g1 = [(250, 0.03), (500, 0.06), (1000, 0.12)]
+        presets_g2 = [(2500, 0.30), (5000, 0.60), (10000, 1.20)]
+        for row_items in [presets_g1, presets_g2]:
+            preset_row = QHBoxLayout()
+            preset_row.setSpacing(4)
+            for val, lot in row_items:
+                lbl_txt = f"${val//1000}k" if val >= 1000 else f"${val}"
+                btn = QPushButton(lbl_txt)
+                btn.setToolTip(f"Set Capital to ${val:,.0f} (Base {lot/3:.2f}L | Max {lot:.2f}L)")
+                btn.setStyleSheet("""
+                    QPushButton {
+                        background-color: #121824;
+                        border: 1px solid #1f293d;
+                        padding: 3px 2px;
+                        font-size: 10px;
+                        font-family: monospace;
+                        color: #8b949e;
+                    }
+                    QPushButton:hover {
+                        background-color: #1a2333;
+                        border-color: #00bfa5;
+                        color: #f0f6fc;
+                    }
+                """)
+                btn.clicked.connect(lambda _, v=val, l=lot: (self.spin_capital.setValue(float(v)), self.spin_max_lot.setValue(l)))
+                preset_row.addWidget(btn)
+            left_layout.addLayout(preset_row)
 
         # 3. Agent Position Sizing Mode
         left_layout.addWidget(QLabel("Position Sizing Mode:"))
@@ -282,9 +277,9 @@ class MainWindow(QMainWindow):
         row_cap.addWidget(QLabel("Max Lot Cap:"))
         self.spin_max_lot = QDoubleSpinBox()
         self.spin_max_lot.setLocale(QLocale(QLocale.Language.English, QLocale.Country.UnitedStates))
-        self.spin_max_lot.setRange(0.01, 0.05)
+        self.spin_max_lot.setRange(0.01, 10.00)
         self.spin_max_lot.setSingleStep(0.01)
-        self.spin_max_lot.setValue(0.02)
+        self.spin_max_lot.setValue(0.04)
         self.spin_max_lot.setSuffix(" L")
         self.spin_max_lot.setDecimals(2)
         self.spin_max_lot.setStyleSheet("font-family: monospace; font-size: 11px; font-weight: 700; color: #ffd700;")
@@ -292,11 +287,11 @@ class MainWindow(QMainWindow):
 
         max_lot_layout.addLayout(row_cap)
 
-        lbl_formula = QLabel("Rule: Trend Gate (EMA200) + Daily Breaker + Auto Cap Locked")
+        lbl_formula = QLabel("Rule: Scale-Free Proportional (0.01L/$250) + Auto Growth Tier Cap")
         lbl_formula.setStyleSheet("color: #78909c; font-size: 9.0px; font-family: monospace;")
         max_lot_layout.addWidget(lbl_formula)
 
-        self.spin_capital.valueChanged.connect(lambda v: self.spin_max_lot.setValue(0.02 if v <= 300.0 else 0.04))
+        self.spin_capital.valueChanged.connect(self._on_capital_changed)
 
         left_layout.addWidget(self.frame_max_lot)
         self.combo_sizing.currentIndexChanged.connect(self._on_sizing_mode_changed)
@@ -305,7 +300,25 @@ class MainWindow(QMainWindow):
         self._on_period_mode_changed(0)
         self._on_sizing_mode_changed(0)
 
-        # 4. OMS Specs Info Box
+        # 4. AI Architecture Model Selector
+        left_layout.addWidget(QLabel("AI Model Architecture:"))
+        self.combo_model = QComboBox()
+        self.combo_model.setMaxVisibleItems(10)
+        self.combo_model.addItems([
+            "Model 4: PWF-CV 2018-2026 Dual-Brain (MOMENT-1 + Mamba) [LOCKED CHAMPION]",
+        ])
+        left_layout.addWidget(self.combo_model)
+
+        # 4b. Opportunity Strategy Profile
+        left_layout.addWidget(QLabel("Opportunity Strategy Profile:"))
+        self.combo_opportunity = QComboBox()
+        self.combo_opportunity.addItems([
+            "Medallion Dual-Stream: Baseline 87-Anchor + LightGBM SMC Scalper [REKOMENDASI]",
+            "Ultra-Institutional Baseline (Max 2x/day, Ultra-Sniper) [BENCHMARK]",
+        ])
+        left_layout.addWidget(self.combo_opportunity)
+
+        # 5. OMS Specs Info Box
         left_layout.addSpacing(4)
         lbl_oms_spec = QLabel("LOCKED OMS PARAMETERS")
         lbl_oms_spec.setStyleSheet("font-size: 10px; font-weight: 700; color: #8b949e; letter-spacing: 1px;")
@@ -496,9 +509,9 @@ class MainWindow(QMainWindow):
             "                   FLOWDEV FRAME SYSTEM DIAGNOSTIC REPORT                 ",
             "==========================================================================",
             f"Python Runtime     : {sys.version.split()[0]} ({sys.executable})",
-            f"New Pretrained Model: c:\\Ngoding\\xau_deep_sniper\\checkpoints\\best_moment_15ch_pretrained_lora.pt",
-            f"Legacy Model Checkpt: c:\\Ngoding\\xau_deep_sniper\\checkpoints\\best_moment_15ch_lora.pt",
-            f"15-Channel Parquet : c:\\Ngoding\\xau_deep_sniper\\data\\processed\\xauusd_m30_labeled_15ch.parquet",
+            f"Model 4 Checkpoint : c:\\Ngoding\\xau_deep_sniper\\checkpoints\\pwf_cv_2018\\moment_fold4.pt",
+            f"Model 3 Checkpoint : c:\\Ngoding\\xau_deep_sniper\\checkpoints\\pwf_cv\\moment_fold4.pt",
+            f"15-Channel Parquet : c:\\Ngoding\\xau_deep_sniper\\data\\processed\\xauusd_m30_labeled_15ch_98k.parquet",
             f"Causal Execution   : Zero-Lookahead Next-Open Fill (t+1) + Pessimistic SL/TP",
             f"Locked Capital Scope: $250.00 - $500.00 USD (Realistic Broker 1:100 Leverage)",
             f"Broker Protections : Stop Out at 50% Margin Level | Dynamic Lot Compounding",
@@ -514,6 +527,11 @@ class MainWindow(QMainWindow):
         self.widget_single.setVisible(idx == 1)
         self.widget_range.setVisible(idx == 2)
         self.widget_multi.setVisible(idx == 3)
+
+    def _on_capital_changed(self, val: float):
+        scale = val / 250.0
+        new_max = max(0.01, round(0.03 * scale, 2))
+        self.spin_max_lot.setValue(new_max)
 
     def _on_sizing_mode_changed(self, idx: int):
         # idx 0: Dual-Mode, idx 1: Dynamic, idx 2: Flat
@@ -539,8 +557,8 @@ class MainWindow(QMainWindow):
             mode = f"{st_m} to {en_m}"
             start_date = st_m
             end_date = en_m
-        else:  # Multi-Year
-            mode = "Multi-Year (2021-2026)"
+        else:  # Multi-Year (2023-2026)
+            mode = "Multi-Year (2023-2026)"
 
         capital = float(self.spin_capital.value())
 
@@ -553,23 +571,31 @@ class MainWindow(QMainWindow):
             sizing_mode = "flat"
 
         max_lot = float(self.spin_max_lot.value())
-        model_choice = "pretrained"
-        model_tag = "MOMENT Pretrained [LOCKED PRODUCTION]"
+        model_choice = "model_baru"
+        model_tag = "Model 4: PWF-CV 2018-2026 Dual-Brain (MOMENT-1 + Mamba) [LOCKED CHAMPION]"
 
         self.btn_run.setEnabled(False)
         self.btn_export.setEnabled(False)
         self.progress_bar.setValue(5)
         self.lbl_status.setText(f"Running simulation: {mode} (${capital:,.0f} | {sizing_mode.upper()} | {model_tag})...")
 
+        base_lot = max(0.01, round((capital / 250.0) * 0.01, 2))
+        opp_text = self.combo_opportunity.currentText()
+        if "Dual-Stream" in opp_text:
+            opp_mode = "medallion_dual_stream"
+        else:
+            opp_mode = "institutional_baseline"
+
         self.worker = BacktestWorker(
             mode=mode,
             start_date=start_date,
             end_date=end_date,
             capital=capital,
-            lot=0.01,
+            lot=base_lot,
             sizing_mode=sizing_mode,
             max_lot=max_lot,
-            model_choice=model_choice
+            model_choice=model_choice,
+            opportunity_mode=opp_mode
         )
         self.worker.progress.connect(self._on_worker_progress)
         self.worker.log_message.connect(self._log)

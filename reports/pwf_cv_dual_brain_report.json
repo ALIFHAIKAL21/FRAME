@@ -1,0 +1,75 @@
+{
+  "timestamp_utc": "2026-10-03T23:11:42.211644+00:00",
+  "protocol": "Institutional Purged Walk-Forward Cross-Validation (PWF-CV) Expanding Window",
+  "architecture": "Dual-Brain: MOMENT-1-large (Direction) + Mamba SSM (Trap Gate)",
+  "purge_bars": 16,
+  "embargo_bars": 48,
+  "capital": 250.0,
+  "fold_summaries": {
+    "1": {
+      "test_year": 2023,
+      "test_bars": 11781,
+      "trades": 5,
+      "win_rate": 20.0,
+      "net_pnl": -6.47,
+      "profit_factor": 0.55,
+      "sharpe_ratio": -0.53,
+      "max_drawdown": 5.55,
+      "final_equity": 243.53
+    },
+    "2": {
+      "test_year": 2024,
+      "test_bars": 11871,
+      "trades": 117,
+      "win_rate": 38.46,
+      "net_pnl": -101.1,
+      "profit_factor": 0.73,
+      "sharpe_ratio": -1.6,
+      "max_drawdown": 48.16,
+      "final_equity": 148.9
+    },
+    "3": {
+      "test_year": 2025,
+      "test_bars": 11784,
+      "trades": 180,
+      "win_rate": 47.78,
+      "net_pnl": -61.07,
+      "profit_factor": 0.93,
+      "sharpe_ratio": -0.4,
+      "max_drawdown": 76.09,
+      "final_equity": 188.93
+    },
+    "4": {
+      "test_year": 2026,
+      "test_bars": 8292,
+      "trades": 154,
+      "win_rate": 57.14,
+      "net_pnl": 451.65,
+      "profit_factor": 1.43,
+      "sharpe_ratio": 2.24,
+      "max_drawdown": 22.71,
+      "final_equity": 701.65
+    }
+  },
+  "multi_year_oos_summary": {
+    "total_trades": 456,
+    "win_rate": 48.25,
+    "net_pnl": 283.01,
+    "profit_factor": 1.12,
+    "sharpe_ratio": 0.48,
+    "max_drawdown_pct": 112.27,
+    "final_equity": 533.01
+  },
+  "monte_carlo": {
+    "median_max_dd": -0.5136,
+    "p5_max_dd": -0.9805,
+    "p95_max_dd": -0.3237,
+    "prob_circuit_breaker_trip": 1.0
+  },
+  "scientific_gates": {
+    "gate_1_sharpe_passed": false,
+    "gate_2_mc_dd_passed": false,
+    "gate_3_pf_passed": false,
+    "all_gates_passed": false
+  }
+}

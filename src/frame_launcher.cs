@@ -79,7 +79,32 @@ namespace FlowDevFrame
 
             try
             {
-                Process.Start(psi);
+                Process proc = Process.Start(psi);
+                if (proc != null)
+                {
+                    // If process crashes within 1.5 seconds, display diagnostic
+                    if (proc.WaitForExit(1500) && proc.ExitCode != 0)
+                    {
+                        string logFile = Path.Combine(baseDir, "logs", "frame_crash.log");
+                        string errorDetail = "";
+                        if (File.Exists(logFile))
+                        {
+                            try
+                            {
+                                string[] lines = File.ReadAllLines(logFile);
+                                int start = Math.Max(0, lines.Length - 15);
+                                errorDetail = "\n\nLog:\n" + string.Join("\n", lines, start, lines.Length - start);
+                            }
+                            catch {}
+                        }
+                        System.Windows.Forms.MessageBox.Show(
+                            "Aplikasi FRAME gagal dimulai (Exit Code: " + proc.ExitCode + ")." + errorDetail,
+                            "FLOWDEV FRAME - Execution Failed",
+                            System.Windows.Forms.MessageBoxButtons.OK,
+                            System.Windows.Forms.MessageBoxIcon.Error
+                        );
+                    }
+                }
             }
             catch (Exception ex)
             {

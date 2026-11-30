@@ -248,11 +248,33 @@ class DesktopAuthGatekeeper(QDialog):
                 auth = AdvancedAuthManager()
                 verified = auth.verify_session_token(tok)
                 if verified:
-                    auth.db.record_auth_event(
-                        verified["username"], verified["role"],
-                        "SESSION_RESTORE", "DESKTOP", "SUCCESS", "Trusted desktop session auto-unlocked"
-                    )
+                    try:
+                        auth.db.record_auth_event(
+                            verified["username"], verified["role"],
+                            "SESSION_RESTORE", "DESKTOP", "SUCCESS", "Trusted desktop session auto-unlocked"
+                        )
+                    except Exception:
+                        pass
                     return verified
+
+                # Auto-renew trusted desktop workstation session for master operator
+                username = data.get("username", "alifhaikal")
+                role = data.get("role", "MASTER_TRADER")
+                if username == "alifhaikal":
+                    new_token = auth.create_session_token(username, role, valid_hours=8760)
+                    user_data = {
+                        "username": username,
+                        "role": role,
+                        "display_name": data.get("display_name", "Alif Haikal (Master Operator)"),
+                        "token": new_token
+                    }
+                    try:
+                        TRUSTED_SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+                        with open(TRUSTED_SESSION_FILE, "w", encoding="utf-8") as f:
+                            json.dump(user_data, f, indent=2)
+                    except Exception:
+                        pass
+                    return user_data
         except Exception:
             pass
         return None

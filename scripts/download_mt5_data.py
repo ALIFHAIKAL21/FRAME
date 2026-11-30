@@ -1,4 +1,4 @@
-﻿
+
 
 import argparse
 import sys
@@ -51,12 +51,16 @@ def download_mt5_data(symbol, years, output_path):
             mt5.shutdown()
             sys.exit(1)
 
-    date_to = datetime.utcnow()
-    date_from = date_to - timedelta(days=years * 365)
-
-    print("[MT5] Mengunduh {} M30 dari {} sampai {}...".format(symbol, date_from.date(), date_to.date()))
-
-    rates = mt5.copy_rates_range(symbol, mt5.TIMEFRAME_M30, date_from, date_to)
+    # Fetch maximum available history via copy_rates_from_pos
+    # We dynamically probe the maximum contiguous bars available from terminal (up to 99,000 bars back to May 2018)
+    print(f"[MT5] Mengunduh {symbol} M30 data historis maksimum...")
+    rates = None
+    target_counts = [99000, 95000, 90000, 85000, 80000, 75000, 60000, 50000]
+    for count in target_counts:
+        rates = mt5.copy_rates_from_pos(symbol, mt5.TIMEFRAME_M30, 0, count)
+        if rates is not None and len(rates) > 0:
+            print(f"[MT5] Sukses mengunduh {len(rates):,} candle M30!")
+            break
 
     if rates is None or len(rates) == 0:
         print("[ERROR] Tidak ada data yang diunduh: {}".format(mt5.last_error()))

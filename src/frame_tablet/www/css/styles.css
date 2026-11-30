@@ -1,0 +1,811 @@
+/* FRAME TABLET EDITION - STYLESHEET */
+/* Dark Institutional Quantitative Theme • Touch-First Tablet Design */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --bg-dark: #06090e;
+    --bg-panel: #0b1118;
+    --bg-card: #101824;
+    --bg-card-hover: #152030;
+    --border-color: #1a2636;
+    --border-bright: #2b3d54;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b9bb0;
+    --text-muted: #536275;
+    --gold: #ffd700;
+    --gold-glow: rgba(255, 215, 0, 0.2);
+    --green: #00e676;
+    --green-bg: rgba(0, 230, 118, 0.12);
+    --red: #ff3344;
+    --red-bg: rgba(255, 51, 68, 0.12);
+    --cyan: #00e5ff;
+    --font-mono: 'Consolas', 'Roboto Mono', 'Courier New', monospace;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* TOP HEADER */
+header.app-header {
+    height: 48px;
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    flex-shrink: 0;
+}
+
+.brand-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+}
+
+.badge-local {
+    background-color: #0d2818;
+    color: var(--green);
+    border: 1px solid #195e34;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 3px;
+    letter-spacing: 1px;
+}
+
+/* STATION TABS */
+.station-nav {
+    display: flex;
+    gap: 6px;
+    background-color: var(--bg-dark);
+    padding: 3px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+.nav-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    min-height: 34px;
+    transition: all 0.15s ease;
+}
+
+.nav-tab.active {
+    background-color: var(--gold);
+    color: #000000;
+    box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.header-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.meta-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.meta-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+}
+
+.meta-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+}
+
+/* MAIN VIEW CONTAINER */
+.main-content {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+}
+
+.station-view {
+    display: none;
+    width: 100%;
+    height: 100%;
+}
+
+.station-view.active {
+    display: flex;
+}
+
+/* ========================================= */
+/* STATION 1: LIVE CHART                     */
+/* ========================================= */
+#station-chart {
+    flex-direction: column;
+}
+
+.chart-header-bar {
+    height: 38px;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    flex-shrink: 0;
+}
+
+.chart-symbol-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.symbol-name {
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.symbol-ohlc {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.chart-nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-chart-nav {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    min-height: 28px;
+}
+
+.btn-chart-nav:active {
+    background-color: var(--border-bright);
+}
+
+.chart-canvas-wrapper {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+#chart-container {
+    width: 100%;
+    height: 100%;
+}
+
+/* Dynamic Entry Zone Band on Chart */
+#sniper_zone_band {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 65px;
+    border-top: 1.5px dashed;
+    border-bottom: 1.5px dashed;
+    pointer-events: none;
+    z-index: 5;
+    transition: opacity 0.2s ease;
+}
+
+.sniper-band-label {
+    position: absolute;
+    right: 8px;
+    top: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 2px;
+}
+
+/* BOTTOM HUD CARD */
+.bottom-hud-card {
+    height: 78px;
+    background-color: var(--bg-panel);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.hud-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+}
+
+.hud-cell-signal {
+    min-width: 130px;
+    border-right: 1px solid var(--border-color);
+    padding-right: 12px;
+}
+
+.hud-signal-dir {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.hud-signal-conf {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.hud-cell-zone {
+    min-width: 190px;
+    border-right: 1px solid var(--border-color);
+    padding-right: 12px;
+}
+
+.hud-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+
+.hud-zone-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.hud-cell-levels {
+    min-width: 220px;
+    border-right: 1px solid var(--border-color);
+    padding-right: 12px;
+}
+
+.hud-level-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin: 2px 0;
+}
+
+.hud-cell-advice {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hud-advice-box {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ========================================= */
+/* STATION 2: CAUSAL BACKTEST                */
+/* ========================================= */
+#station-backtest {
+    display: flex;
+    flex-direction: row;
+    height: 100%;
+}
+
+.backtest-sidebar {
+    width: 320px;
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border-color);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.chip-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.touch-chip {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 10px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.touch-chip.active {
+    background-color: #142838;
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+}
+
+.touch-chip:active {
+    transform: scale(0.97);
+}
+
+.btn-run-simulation {
+    background: linear-gradient(135deg, #0d5a36 0%, #00e676 100%);
+    border: none;
+    color: #000000;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    min-height: 48px;
+    box-shadow: 0 4px 14px rgba(0, 230, 118, 0.3);
+    transition: all 0.15s ease;
+    margin-top: 8px;
+}
+
+.btn-run-simulation:active {
+    transform: scale(0.98);
+    box-shadow: 0 2px 6px rgba(0, 230, 118, 0.2);
+}
+
+.model-info-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.backtest-results-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+    overflow-y: auto;
+}
+
+/* METRICS STRIP */
+.metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.metric-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-title {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+
+.metric-value {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.equity-chart-section {
+    flex: 1;
+    min-height: 280px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.equity-header {
+    height: 34px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+#equity-chart-container {
+    flex: 1;
+    width: 100%;
+}
+
+/* TRADE JOURNAL DRAWER / MODAL */
+.journal-toggle-bar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-toggle-journal {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.journal-container {
+    max-height: 180px;
+    overflow-y: auto;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.journal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+}
+
+.journal-table th {
+    background-color: var(--bg-panel);
+    color: var(--text-muted);
+    padding: 6px 8px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+}
+
+.journal-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* ========================================================= */
+/* REAL-TIME LIVE TICKER & NEURAL DIAGNOSTIC CARD (DESKTOP FIDELITY) */
+/* ========================================================= */
+.live-ticker-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 12px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.live-ticker-strip .val {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.live-ticker-strip .pulse-dot {
+    color: var(--green);
+    animation: blink 1.2s infinite;
+}
+
+@keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0.3; }
+    100% { opacity: 1; }
+}
+
+.neural-diag-card {
+    position: absolute;
+    top: 10px;
+    right: 70px;
+    z-index: 20;
+    width: 290px;
+    background: rgba(6, 9, 14, 0.94);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+    user-select: none;
+    backdrop-filter: blur(4px);
+}
+
+.neural-diag-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+}
+
+.neural-diag-card .card-title {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.neural-diag-card .pulse-dot {
+    color: var(--green);
+    font-size: 10px;
+}
+
+.neural-diag-card .toggle-btn {
+    font-size: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.neural-diag-card .toggle-btn:hover {
+    color: #ffffff;
+}
+
+.neural-diag-card .sec-label {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: 0.6px;
+    margin: 4px 0 2px 0;
+}
+
+.neural-diag-card .diag-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 9.5px;
+}
+
+.neural-diag-card .diag-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.neural-diag-card .diag-row .key {
+    color: var(--text-secondary);
+}
+
+.neural-diag-card .diag-row .val {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.neural-diag-card .highlight-green {
+    color: var(--green) !important;
+}
+
+.neural-diag-card .highlight-blue {
+    color: var(--cyan) !important;
+}
+
+.neural-diag-card .divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 5px 0;
+}
+
+.neural-diag-card .signal-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #000000;
+    border: 1px solid var(--border-color);
+    padding: 4px 8px;
+    border-radius: 3px;
+    margin-bottom: 5px;
+}
+
+.neural-diag-card .signal-action {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+}
+
+.neural-diag-card .signal-conf {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.neural-diag-card .probs-container {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 5px;
+}
+
+.neural-diag-card .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+}
+
+.neural-diag-card .prob-label {
+    width: 85px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.neural-diag-card .prob-bar-bg {
+    flex: 1;
+    height: 5px;
+    background: #111111;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.neural-diag-card .prob-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.25s ease;
+}
+
+.neural-diag-card .hold-fill { background: #64748b; }
+.neural-diag-card .buy-fill { background: var(--gold); }
+.neural-diag-card .sell-fill { background: var(--red); }
+
+.neural-diag-card .prob-pct {
+    width: 38px;
+    text-align: right;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.neural-diag-card .mamba-grid {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 5px;
+}
+
+.neural-diag-card .mamba-box {
+    flex: 1;
+    background: #000000;
+    border: 1px solid var(--border-color);
+    padding: 3px 5px;
+    border-radius: 2px;
+}
+
+.neural-diag-card .mamba-title {
+    font-size: 8px;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.neural-diag-card .mamba-val {
+    font-size: 9.5px;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.neural-diag-card .tag-safe {
+    color: var(--green);
+    font-size: 8px;
+}
+
+.neural-diag-card .tag-danger {
+    color: var(--red);
+    font-size: 8px;
+}
+
+.neural-diag-card .mechanics-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border-color);
+    padding-top: 3px;
+    margin-top: 2px;
+}
+
+.neural-diag-card .mechanics-row b {
+    color: #ffffff;
+}
+
+.neural-diag-card .feature-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 8.5px;
+    margin-top: 3px;
+}
+
+.neural-diag-card .feature-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.neural-diag-card .feature-row .f-key {
+    color: var(--text-secondary);
+    font-size: 8.5px;
+}
+
+.neural-diag-card .feature-row .f-val {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 8.5px;
+}
+

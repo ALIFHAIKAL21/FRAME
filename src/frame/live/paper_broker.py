@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from src.frame.constants import (
-    CONTRACT_SIZE, SPREAD_PIPS, SLIPPAGE_PIPS, COMMISSION_PER_LOT
+    CONTRACT_SIZE, SPREAD_PIPS, SLIPPAGE_PIPS, COMMISSION_PER_LOT, TP_MAX_R
 )
 
 class LivePaperBroker:
@@ -28,6 +28,11 @@ class LivePaperBroker:
         # Real-time metrics
         self.peak_equity = float(initial_capital)
         self.lowest_equity = float(initial_capital)
+        self.dispatcher = None  # Optional MT5OrderDispatcher
+
+    def attach_dispatcher(self, dispatcher):
+        """Attaches real MT5 order dispatcher to broker."""
+        self.dispatcher = dispatcher
         
     def reset(self, new_capital: Optional[float] = None):
         if new_capital is not None:
@@ -38,11 +43,67 @@ class LivePaperBroker:
         self.peak_equity = self.initial_capital
         self.lowest_equity = self.initial_capital
 
-    def calculate_lot(self) -> float:
-        if self.lot_mode == "dynamic":
-            raw_lot = (self.get_equity() / self.initial_capital) * 0.01
-            return round(max(0.01, min(self.max_lot, raw_lot)), 2)
-        return 0.01
+    def reset_for_account(self, new_capital: Optional[float] = None, new_session_id: Optional[str] = None):
+        """
+        Full state isolation reset when switching MT5 accounts.
+        Clears ALL trade history, open positions, and equity tracking.
+        Called by HeadlessLiveTrader.switch_mt5_account() to prevent cross-account pollution.
+        """
+        if new_capital is not None:
+            self.initial_capital = float(new_capital)
+        if new_session_id is not None:
+            self.session_id = str(new_session_id)
+        self.cash = self.initial_capital
+        self.open_position = None
+        self.trade_history.clear()
+        self.peak_equity = self.initial_capital
+        self.lowest_equity = self.initial_capital
+        print(f"[LivePaperBroker] State fully reset for new account. Capital=${self.initial_capital:.2f}")
+
+    def calculate_lot(
+        self,
+        action: str = "BUY",
+        ep: float = 2000.0,
+        active_trap: float = 0.0,
+        margin: float = 0.0,
+        model_choice: str = "model_baru"
+    ) -> float:
+        """
+        Scale-Free Tiered Compounding Lot Calculation
+        100% mathematically identical to Backtest Worker Model 4.
+        """
+        capital_scale = float(self.initial_capital) / 250.0
+        base_lot = max(0.01, round(capital_scale * 0.01, 2))
+
+        if self.lot_mode != "dynamic":
+            return base_lot
+
+        eq = self.get_equity()
+        growth_threshold = self.initial_capital * 2.4
+        tier1_cap = round(base_lot * 2.0, 2)
+        tier2_cap = round(base_lot * 3.0, 2)
+
+        user_max_lot_effective = max(self.max_lot, round(self.max_lot * capital_scale, 2)) if self.max_lot < base_lot else self.max_lot
+
+        if model_choice in ["model_baru", "fold4_2018", "retrained_2018", "MODEL4_FOLD4_DUAL_BRAIN"]:
+            if eq < growth_threshold:
+                effective_max_lot = min(user_max_lot_effective, tier1_cap)
+            else:
+                effective_max_lot = min(user_max_lot_effective, tier2_cap)
+        else:
+            if eq < growth_threshold:
+                effective_max_lot = min(user_max_lot_effective, round(base_lot * 2.0, 2))
+            else:
+                effective_max_lot = min(user_max_lot_effective, round(base_lot * 4.0, 2))
+
+        raw_lot = (eq / self.initial_capital) * base_lot
+        # Asymmetric Conviction Sizing for Mamba: High conviction + ultra-low trap risk
+        if active_trap < 0.15 and margin >= 0.18:
+            raw_lot = raw_lot * 1.35
+
+        max_allowed_lot = (eq * 0.70) / max(1.0, ep)  # 30% margin safety buffer
+        lot = round(max(base_lot, min(effective_max_lot, raw_lot, max_allowed_lot)), 2)
+        return lot
 
     def calculate_friction(self, lot: float) -> float:
         spread_cost = SPREAD_PIPS * 0.10 * lot * CONTRACT_SIZE
@@ -59,12 +120,15 @@ class LivePaperBroker:
         timestamp: Optional[datetime] = None,
         reason: str = "Signal",
         atr_val: float = 20.0,  # ATR passed from agent for Dynamic TP calculation
-        dyn_tp_r: Optional[float] = None  # Trend-regime adaptive TP ratio (1.4R trend, 1.0R chop)
+        dyn_tp_r: Optional[float] = None,  # Trend-regime adaptive TP ratio (1.4R trend, 1.0R chop)
+        lot: Optional[float] = None
     ) -> Dict[str, Any]:
         if self.open_position is not None:
             raise RuntimeError("Cannot open order: a position is already active.")
         
-        lot = self.calculate_lot()
+        if lot is None:
+            ep_estimate = current_ask if direction.upper() == "BUY" else current_bid
+            lot = self.calculate_lot(action=direction, ep=ep_estimate)
         friction = self.calculate_friction(lot)
         
         # [F5] Dynamic TP: Trend-Regime Adaptive (1.4R trend, 1.0R chop, 2.7R normal)
@@ -84,10 +148,54 @@ class LivePaperBroker:
             tp_price = round(entry_price - (dyn_tp_r * sl_dist), 2)
             be_trigger = round(entry_price - (0.75 * sl_dist), 2)
 
+        # ==============================================================================
+        # STRICT REAL MT5 EXECUTION GATE
+        # NO silent virtual fallback — if MT5 rejects, the trade is fully aborted.
+        # This prevents ghost MOMT-xxxx trades appearing in dashboard without real orders.
+        # ==============================================================================
+        mt5_ticket = None
+        if self.dispatcher and hasattr(self.dispatcher, "is_connected") and self.dispatcher.is_connected():
+            sym = getattr(self.dispatcher, "active_symbol", "XAUUSD")
+            # ECN Two-Step Execution: open with sl=0, tp=0 first (ECN brokers like Valetax
+            # reject orders that include SL/TP in the initial market order packet)
+            disp_res = self.dispatcher.dispatch_market_order(
+                direction=direction,
+                symbol=sym,
+                volume=lot,
+                sl=0.0,
+                tp=0.0,
+                comment=f"M4_{direction[:1]}"
+            )
+            if disp_res.get("success"):
+                mt5_ticket = disp_res.get("ticket")
+                if mt5_ticket and disp_res.get("price", 0) > 0:
+                    entry_price = round(float(disp_res["price"]), 2)
+                    sl_price = round(entry_price - sl_dist, 2) if direction.upper() == "BUY" else round(entry_price + sl_dist, 2)
+                    tp_price = round(entry_price + (dyn_tp_r * sl_dist), 2) if direction.upper() == "BUY" else round(entry_price - (dyn_tp_r * sl_dist), 2)
+                # Step 2: Immediately set SL/TP on the confirmed ticket
+                if mt5_ticket:
+                    self.dispatcher.modify_position_sltp(
+                        ticket=mt5_ticket,
+                        symbol=sym,
+                        new_sl=sl_price,
+                        current_tp=tp_price
+                    )
+            else:
+                # HARD ABORT: MT5 rejected the order. Do NOT create a virtual paper trade.
+                err = disp_res.get("error", "Unknown MT5 rejection")
+                retcode = disp_res.get("retcode", -1)
+                print(f"[LivePaperBroker] CRITICAL: MT5 order REJECTED — no trade opened. Error: {err} (retcode={retcode})")
+                raise RuntimeError(f"MT5 order rejected: {err} (retcode={retcode})")
+        elif self.dispatcher and hasattr(self.dispatcher, "is_connected") and not self.dispatcher.is_connected():
+            # MT5 dispatcher exists but is NOT connected — hard abort, no paper trade
+            print(f"[LivePaperBroker] CRITICAL: MT5 dispatcher not connected — order ABORTED. No virtual trade created.")
+            raise RuntimeError("MT5 dispatcher is not connected to broker server. Order aborted.")
+
         now = timestamp or datetime.now(timezone.utc)
-        order_prefix = "MOMT"
+        order_prefix = f"MT5-{mt5_ticket}" if mt5_ticket else f"MOMT-{int(time.time()*1000)%1000000}"
         self.open_position = {
-            "id": f"{order_prefix}-{int(time.time()*1000)%1000000}",
+            "id": order_prefix,
+            "mt5_ticket": mt5_ticket,
             "session_id": self.session_id,
             "direction": direction.upper(),
             "lot": lot,
@@ -98,6 +206,8 @@ class LivePaperBroker:
             "current_tp": tp_price,
             "tp_price": tp_price,
             "sl_dist": sl_dist,
+            "dyn_tp_r": dyn_tp_r,
+            "atr_val": atr_val,
             "be_trigger_price": be_trigger,
             "be_activated": False,
             "ratchet_activated": False,
@@ -113,6 +223,22 @@ class LivePaperBroker:
             "floating_r": 0.0,
         }
         return self.open_position
+
+    def modify_sltp(self, new_sl: float, new_tp: Optional[float] = None) -> bool:
+        """Modifies Stop Loss and Take Profit, synchronizing with MT5 if connected."""
+        if self.open_position is None:
+            return False
+        self.open_position["current_sl"] = round(new_sl, 2)
+        if new_tp is not None:
+            self.open_position["current_tp"] = round(new_tp, 2)
+
+        if self.dispatcher and hasattr(self.dispatcher, "is_connected") and self.dispatcher.is_connected():
+            ticket = self.open_position.get("mt5_ticket")
+            if ticket:
+                sym = getattr(self.dispatcher, "active_symbol", "XAUUSD")
+                tp_val = self.open_position.get("current_tp", 0.0)
+                self.dispatcher.modify_position_sltp(ticket=ticket, symbol=sym, new_sl=new_sl, current_tp=tp_val)
+        return True
 
     def update_tick(self, current_bid: float, current_ask: float) -> Optional[Dict[str, Any]]:
         """
@@ -143,7 +269,8 @@ class LivePaperBroker:
 
             # 1. Take Profit
             if current_bid >= pos["current_tp"]:
-                return self.close_order(pos["current_tp"], exit_reason="Take Profit (+2.7R)")
+                tp_r_label = pos.get('dyn_tp_r', TP_MAX_R)
+                return self.close_order(pos["current_tp"], exit_reason=f"Max TP (+{tp_r_label:.1f}R)")
             
             # 2. Stop Loss
             if current_bid <= pos["current_sl"]:
@@ -165,7 +292,8 @@ class LivePaperBroker:
 
             # 1. Take Profit
             if current_ask <= pos["current_tp"]:
-                return self.close_order(pos["current_tp"], exit_reason="Take Profit (+2.7R)")
+                tp_r_label = pos.get('dyn_tp_r', TP_MAX_R)
+                return self.close_order(pos["current_tp"], exit_reason=f"Max TP (+{tp_r_label:.1f}R)")
             
             # 2. Stop Loss
             if current_ask >= pos["current_sl"]:
@@ -196,7 +324,22 @@ class LivePaperBroker:
         d = pos["direction"]
         ep = pos["entry_price"]
         lot = pos["lot"]
-        friction = pos["friction"]
+        friction = pos.get("friction", 0.0)
+        # If MT5 position is active, dispatch close to broker server
+        if self.dispatcher and hasattr(self.dispatcher, "is_connected") and self.dispatcher.is_connected():
+            ticket = pos.get("mt5_ticket")
+            if ticket:
+                sym = getattr(self.dispatcher, "active_symbol", "XAUUSD")
+                disp_res = self.dispatcher.close_position(
+                    ticket=ticket,
+                    symbol=sym,
+                    comment=f"M4_{exit_reason[:15]}"
+                )
+                if disp_res.get("success"):
+                    if "exit_price" in disp_res and disp_res["exit_price"] > 0:
+                        exit_price = round(float(disp_res["exit_price"]), 2)
+                    if "net_pnl" in disp_res and not disp_res.get("already_closed"):
+                        pass
 
         price_diff = (exit_price - ep) if d == "BUY" else (ep - exit_price)
         net_pnl = round((price_diff * lot * CONTRACT_SIZE) - friction, 2)
@@ -206,6 +349,7 @@ class LivePaperBroker:
 
         trade = {
             "id": pos["id"],
+            "mt5_ticket": pos.get("mt5_ticket"),
             "session_id": self.session_id,
             "direction": d,
             "lot": lot,
