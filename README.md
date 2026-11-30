@@ -53,10 +53,10 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 ## 1. Instalasi & Setup
 
 ### 1.1 Prasyarat Sistem
-- **Sistem Operasi:** Windows 10 / 11 (direkomendasikan untuk launcher `.bat` dan integrasi terminal `MetaTrader5`).
+- **Sistem Operasi:** Windows 10 / 11 (wajib untuk launcher `.bat` dan API native terminal `MetaTrader5`).
 - **Python:** Python `3.11+` (diverifikasi berjalan normal pada `Python 3.14.2`).
 - **Ruang Disk & Internet:** ~3 GB ruang kosong dan koneksi internet saat startup pertama untuk mengunduh backbone `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (~1.3 GB cache HuggingFace sekali unduh).
-- **MetaTrader 5 (Opsional):** Hanya diperlukan jika ingin mengambil feed broker MT5 atau eksekusi order live. Tanpa MT5, Desktop Cockpit tetap bisa berjalan penuh memakai feed **Yahoo Finance / Emulator** dan **Causal Backtest**.
+- **MetaTrader 5 (WAJIB untuk Eksekusi Live Trading):** Terminal **MetaTrader 5 (MT5)** wajib terinstal, login ke broker (**disarankan Akun Demo terlebih dahulu**), simbol `XAUUSD` aktif, dan tombol **Algo Trading** di MT5 menyala. Tanpa MT5 tersambung, eksekusi order pada `LIVE TRADER` diblokir otomatis (*Strict MT5 Execution Gate*) — aplikasi hanya dapat digunakan untuk **Tab `CAUSAL BACKTEST`** dan preview grafik/telemetri pasif.
 
 ### 1.2 Langkah Instalasi (Step-by-Step)
 1. **Clone repository & masuk ke folder proyek:**
@@ -96,10 +96,10 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
    - **Read-Only (`AUDITOR_VIEWER`):** Masukkan Quick PIN **`123456`** *(catatan: tombol `EXECUTE SIMULATION` dan kontrol trading live dinonaktifkan pada mode Auditor)*.
 
 ### 2.2 Tab 0 — `LIVE TRADER`
-- **Feed Otomatis:** Aplikasi otomatis menyambung ke `MT5 Native` (jika terminal MT5 terbuka & login) → fallback ke `Yahoo Finance (GC=F)` → fallback ke `Market Emulator`, sehingga grafik real-time dan sinyal AI tetap aktif tanpa akun broker.
+- **Syarat Wajib MT5:** Untuk mengeksekusi transaksi (baik Akun **Demo** maupun **Real**), aplikasi **wajib tersambung ke terminal MetaTrader 5** yang sedang aktif & mengaktifkan *Algo Trading* ([`paper_broker.py`](src/frame/live/paper_broker.py)). Jika MT5 belum terhubung, grafik/telemetri AI tetap tampil lewat fallback `Yahoo Finance (GC=F)` / `Market Emulator`, namun seluruh eksekusi order diblokir otomatis.
 - **Urutan Operasional Aman:**
-  1. Atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih.
-  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5 (**disarankan Akun Demo/Paper terlebih dahulu**), lalu klik **`TEST MT5 CONNECTION`**.
+  1. Buka aplikasi **MetaTrader 5**, login (**disarankan Akun Demo terlebih dahulu**), pastikan simbol Gold (`XAUUSD` / `XAUUSD.vx`) tampil di *Market Watch*, dan aktifkan tombol **Algo Trading** di MT5.
+  2. Di Cockpit, atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih, lalu klik **`TEST MT5 CONNECTION`** hingga status menjadi **`CONNECTED`**.
   3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci parameter risiko.
   4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mengaktifkan pemindaian sinyal & eksekusi otomatis (secara default aplikasi mulai dalam status aman `STANDBY`).
   5. Gunakan **`EMERGENCY CLOSE ALL POSITIONS`** kapan saja untuk menutup seluruh posisi aktif seketika.
@@ -117,6 +117,7 @@ Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (
 - **Sinyal AI belum muncul di beberapa detik awal:** Model `MOMENT-1-large` sedang dimuat/diunduh di *background thread* agar UI tidak macet; tunggu hingga log/badge status selesai inisialisasi.
 - **Muncul pesan *"FRAME Sedang Berjalan (24/7 Active)"*:** Menutup jendela utama akan meminimalkan aplikasi ke **System Tray Windows** (ikon dekat jam taskbar) untuk menjaga sesi background; klik ikon tray untuk membukanya lagi.
 - **Tombol `EXECUTE SIMULATION` tidak bisa diklik:** Pastikan Anda login menggunakan PIN **`789012`** (`MASTER_TRADER`), bukan PIN Auditor (`123456`).
+- **Order live ditolak / `MT5 dispatcher is not connected`:** Pastikan aplikasi MetaTrader 5 terbuka di Windows, sudah login ke server broker, tombol **Algo Trading** di MT5 aktif, dan sudah klik **`TEST MT5 CONNECTION`**.
 
 ```mermaid
 flowchart LR
