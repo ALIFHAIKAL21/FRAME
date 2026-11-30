@@ -1,18 +1,111 @@
-# XAU Deep Sniper — Dual-Brain Time-Series ML System (XAU/USD M30)
+# XAU Deep Sniper (FLOWDEV FRAME) — Dual-Brain Time-Series ML System
 
-Sistem riset kuantitatif berbasis **Deep Learning Time-Series** untuk mendeteksi peluang arah dan kualitas timing entry pada pasangan **XAU/USD (Gold)** timeframe **30 menit (M30)**.
+Aplikasi desktop trading kuantitatif dan riset **Deep Learning Time-Series** untuk pasangan **XAU/USD (Gold)** timeframe **30 menit (M30)**.
 
-Proyek ini menggabungkan dua model Machine Learning dengan peran yang saling melengkapi (**Orthogonal Dual-Brain Architecture**):
-1. **MOMENT-1-large + LoRA (*Direction Sniper*)** — Foundation Transformer 344.5M parameter untuk membaca struktur tren makro 64 bar dan memprediksi aksi (`HOLD`, `BUY 1R/2R`, `SELL 1R/2R`).
-2. **Micro-BiMamba4TS (*Trap Gate Spotter*)** — Bidirectional Selective State Space Model (310,210 parameter) untuk mendeteksi jebakan pembalikan harga cepat (*bull/bear trap*) dalam 1–2 bar ke depan dan mem-veto sinyal berisiko.
+Sistem ini memadukan dua model Machine Learning dengan peran saling melengkapi (**Orthogonal Dual-Brain Architecture**):
+1. **`MOMENT-1-large + LoRA` (*Direction Sniper*)** — Foundation Transformer (344.5M parameter) untuk membaca struktur tren makro 64 bar dan memprediksi aksi (`HOLD`, `BUY 1R/2R`, `SELL 1R/2R`).
+2. **`Micro-BiMamba4TS` (*Trap Gate Spotter*)** — Bidirectional Selective State Space Model (310,210 parameter) untuk mendeteksi jebakan pembalikan cepat (*bull/bear trap*) 1–2 bar ke depan dan mem-veto entry berisiko.
 
-> **Ringkasan Cepat (30 Detik):** Input `64 bar × 15 fitur stasioner` diproses paralel oleh **MOMENT** (prediksi arah) dan **Mamba** (detektor jebakan). Sinyal hanya dieksekusi jika MOMENT percaya diri **dan** Mamba menyatakan kondisi aman dari trap, lalu dikawal oleh manajemen risiko deterministik.
+> **Ringkasan 30 Detik:** Input `64 bar × 15 fitur stasioner` diproses paralel oleh **MOMENT** (arah) dan **Mamba** (anti-trap). Sinyal hanya diteruskan jika MOMENT percaya diri **dan** Mamba menyatakan aman dari trap, lalu dikawal oleh manajemen risiko & OMS deterministik.
 
 ---
 
-## 1. Dataset, Preprocessing & Splitting
+### Navigasi Cepat
+- **Bagian I — Panduan Pengguna:** [1. Instalasi & Setup](#1-instalasi--setup) · [2. Panduan Pengguna Desktop Cockpit](#2-panduan-pengguna-desktop-cockpit)
+- **Bagian II — Metodologi Machine Learning:** [3. Dataset, Labeling & Splitting](#3-dataset-preprocessing-labeling--splitting) · [4. Algoritma Machine Learning](#4-algoritma-machine-learning-dibahas-satu-per-satu) · [5. Metode Training](#5-metode-training-per-model) · [6. Hasil Evaluasi & Score Akhir](#6-hasil-evaluasi--score-akhir-checkpoint-terbaik) · [7. Penyatuan Sistem End-to-End](#7-gambaran-keseluruhan-pipeline-end-to-end-integration)
 
-### 1.1 Dataset Raw & Fitur Scale-Free
+---
+
+# BAGIAN I — INSTALASI & PANDUAN PENGGUNA
+
+## 1. Instalasi & Setup
+
+### 1.1 Prasyarat Sistem
+- **Sistem Operasi:** Windows 10 / 11 (direkomendasikan untuk launcher `.bat` dan integrasi terminal `MetaTrader5`).
+- **Python:** Python `3.11+` (diverifikasi berjalan normal pada `Python 3.14.2`).
+- **Ruang Disk & Internet:** ~3 GB ruang kosong dan koneksi internet saat startup pertama untuk mengunduh backbone `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (~1.3 GB cache HuggingFace sekali unduh).
+- **MetaTrader 5 (Opsional):** Hanya diperlukan jika ingin mengambil feed broker MT5 atau eksekusi order live. Tanpa MT5, Desktop Cockpit tetap bisa berjalan penuh memakai feed **Yahoo Finance / Emulator** dan **Causal Backtest**.
+
+### 1.2 Langkah Instalasi (Step-by-Step)
+1. **Clone repository & masuk ke folder proyek:**
+   ```powershell
+   git clone https://github.com/ALIFHAIKAL21/FRAME.git
+   cd FRAME
+   ```
+2. **Buat virtual environment bernama `.venv`:**
+   *(Wajib bernama `.venv` karena [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) dan [`Install_FRAME.bat`](Install_FRAME.bat) memanggil `.venv\Scripts\python.exe`.)*
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install --upgrade pip
+   ```
+3. **Install seluruh dependencies Desktop Cockpit:**
+   ```powershell
+   .venv\Scripts\pip.exe install -r requirements.txt
+   ```
+   > **Pengguna GPU NVIDIA (Opsional):** Jika ingin inferensi CUDA lebih cepat, install PyTorch CUDA:
+   > `.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126`
+4. **(Opsional) Pre-download Cache Backbone MOMENT:**
+   Agar startup aplikasi pertama lebih cepat, unduh cache HuggingFace lebih dulu lewat terminal:
+   ```powershell
+   .venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('AutonLab/MOMENT-1-large'); snapshot_download('google/flan-t5-large')"
+   ```
+5. **(Opsional) Konfigurasi `.env` & Shortcut Desktop:**
+   - Buat file `.env` di root proyek jika ingin menimpa kredensial login default (`FLOWDEV_MASTER_USER`, `FLOWDEV_MASTER_PASS`, `FLOWDEV_MASTER_PIN`), koneksi database (`DATABASE_URL`), atau notifikasi Telegram.
+   - Jalankan [`Install_FRAME.bat`](Install_FRAME.bat) jika ingin membuat executable `FRAME.exe` dan shortcut Desktop Windows.
+
+---
+
+## 2. Panduan Pengguna Desktop Cockpit
+
+### 2.1 Meluncurkan Aplikasi & Login Gatekeeper
+1. Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau ketik `.venv\Scripts\python.exe FRAME.py`).
+2. Saat dialog **Operator Authentication** ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) muncul, pilih mode akses:
+   - **Full Control (`MASTER_TRADER`):** Masukkan Quick PIN **`789012`** *(atau tab Full Login: `alifhaikal` / `sniper2026!`)*.
+   - **Read-Only (`AUDITOR_VIEWER`):** Masukkan Quick PIN **`123456`** *(catatan: tombol `EXECUTE SIMULATION` dan kontrol trading live dinonaktifkan pada mode Auditor)*.
+
+### 2.2 Tab 0 — `LIVE TRADER`
+- **Feed Otomatis:** Aplikasi otomatis menyambung ke `MT5 Native` (jika terminal MT5 terbuka & login) → fallback ke `Yahoo Finance (GC=F)` → fallback ke `Market Emulator`, sehingga grafik real-time dan sinyal AI tetap aktif tanpa akun broker.
+- **Urutan Operasional Aman:**
+  1. Atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih.
+  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5, lalu klik **`TEST MT5 CONNECTION`**.
+  3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci parameter risiko.
+  4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mengaktifkan pemindaian sinyal & eksekusi otomatis (secara default aplikasi mulai dalam status aman `STANDBY`).
+  5. Gunakan **`EMERGENCY CLOSE ALL POSITIONS`** kapan saja untuk menutup seluruh posisi aktif seketika.
+
+### 2.3 Tab 1 — `CAUSAL BACKTEST`
+1. Pilih **Period Scope** (tahun `2023–2026` atau rentang bulan), **Initial Capital**, **Position Sizing Mode** (`Dual-Mode Comparison`, `Dynamic Compounding`, atau `Flat 0.01 Lot`), serta **Opportunity Strategy Profile**:
+   - `Medallion Dual-Stream` *(Default — kombinasi Anchor MOMENT+Mamba dengan LightGBM SMC Scalper)*.
+   - `Ultra-Institutional Baseline` *(Mode murni Dual-Brain MOMENT+Mamba)*.
+2. Klik **`EXECUTE SIMULATION`**.
+3. Tinjau hasil di 5 tab kanan: **`PERFORMANCE ANALYTICS`** (kurva ekuitas), **`TRADINGVIEW INSPECTOR`** (plot entry/SL/TP per candle), **`MONTHLY BREAKDOWN`**, **`TRADE JOURNAL`** *(double-click baris trade untuk langsung lompat ke candle-nya)*, dan **`SYSTEM DIAGNOSTICS`**.
+4. Klik **`EXPORT REPORT (JSON / PNG)`** jika ingin menyimpan laporan hasil simulasi.
+
+### 2.4 Troubleshooting Singkat
+- **Aplikasi gagal terbuka / langsung tertutup:** Periksa detail stack trace di `logs/frame_crash.log` atau `logs/faulthandler.log`.
+- **Sinyal AI belum muncul di beberapa detik awal:** Model `MOMENT-1-large` sedang dimuat/diunduh di *background thread* agar UI tidak macet; tunggu hingga log/badge status selesai inisialisasi.
+- **Muncul pesan *"FRAME Sedang Berjalan (24/7 Active)"*:** Menutup jendela utama akan meminimalkan aplikasi ke **System Tray Windows** (ikon dekat jam taskbar) untuk menjaga sesi background; klik ikon tray untuk membukanya lagi.
+- **Tombol `EXECUTE SIMULATION` tidak bisa diklik:** Pastikan Anda login menggunakan PIN **`789012`** (`MASTER_TRADER`), bukan PIN Auditor (`123456`).
+
+```mermaid
+flowchart LR
+    S1["1. Clone Repo & Buat .venv"] --> S2["2. pip install -r requirements.txt"]
+    S2 --> S3["3. Jalankan START_DESKTOP_COCKPIT.bat"]
+    S3 --> S4["4. Login Gatekeeper (PIN 789012 = Full Control)"]
+    S4 --> T0["Tab 0: LIVE TRADER -> Lock Config -> Arm Agent"]
+    S4 --> T1["Tab 1: CAUSAL BACKTEST -> Pilih Periode/Profil -> EXECUTE SIMULATION"]
+```
+
+---
+
+# BAGIAN II — DOKUMENTASI METODE MACHINE LEARNING
+
+Alur dokumentasi teknis berikut disusun sesuai urutan rekayasa Machine Learning: **Dataset & Splitting → Algoritma Model → Metode Training → Hasil Evaluasi → Integrasi End-to-End**.
+
+---
+
+## 3. Dataset, Preprocessing, Labeling & Splitting
+
+### 3.1 Dataset Raw & Fitur Scale-Free
 - **Sumber Raw:** Data historis MetaTrader 5 (MT5) XAU/USD M30 ([`data/raw/xauusd_m30_raw.csv`](data/raw/xauusd_m30_raw.csv)) sebanyak **99,000 bar** (`2018-05-07` s.d. `2026-10-02` UTC / 8.41 tahun) serta kalender berita High-Impact USD ([`data/raw/high_impact_calendar.csv`](data/raw/high_impact_calendar.csv), 273 event).
 - **Data Cleaning ([`src/pipeline/clean.py`](src/pipeline/clean.py)):** Menghapus bar akhir pekan, menandai zona rollover spread lebar (`21:00–22:00 UTC`), menandai *news blackout*, dan melakukan *clamping* pada 4 *bad tick* tanpa menghapus bar agar kontinuitas deret waktu terjaga.
 - **Scale-Free Features (15 Channel × 64 Bar):** Harga nominal emas (`$1,160–$5,598`) **tidak** dimasukkan mentah ke model agar model tahan terhadap pergeseran level harga antar tahun. Setelah memotong 127 bar *warmup*, tersisa **98,873 bar** valid ([`data/processed/xauusd_m30_labeled_15ch_98k.parquet`](data/processed/xauusd_m30_labeled_15ch_98k.parquet)):
@@ -32,10 +125,10 @@ flowchart LR
 
 ---
 
-### 1.2 Labeling Dataset (Per Model)
+### 3.2 Labeling Dataset (Per Model)
 Karena kedua model memiliki tugas berbeda, target label dibuat terpisah untuk masing-masing model.
 
-#### 1.2.1 Labeling Model 1 — MOMENT (5-Class Triple Barrier)
+#### 3.2.1 Labeling Model 1 — MOMENT (5-Class Triple Barrier)
 Setiap bar disimulasikan ke depan maksimal `16 bar` (8 jam) ([`src/labeling/triple_barrier.py`](src/labeling/triple_barrier.py)) dengan Stop Loss struktural (`1.0–3.5 × ATR`) dan potongan biaya (`spread 0.75 pip + komisi $0.035/oz`). Jika TP dan SL tersentuh di bar yang sama, SL dianggap kena lebih dulu (*worst-case rule*):
 - `0: HOLD` (39.82%) — tidak ada keunggulan bersih.
 - `1: BUY_1R` (15.78%) & `2: BUY_2R` (13.58%) — target `+1R` / `+2R` tercapai.
@@ -51,7 +144,7 @@ flowchart TD
     L3 -->|"TP SELL Kena Dulu"| CS["Label 3 (SELL_1R) / Label 4 (SELL_2R)"]
 ```
 
-#### 1.2.2 Labeling Model 2 — Mamba (2-Class Directional Trap)
+#### 3.2.2 Labeling Model 2 — Mamba (2-Class Directional Trap)
 Mendeteksi jebakan likuiditas cepat dalam **2 bar ke depan (`t+1, t+2`)**:
 - `Bull Trap = 1`: Bar `t` tutup naik (`close_t > close_{t-1}`), tetapi dalam 2 bar harga turun `>= 1.4 × ATR(14)` dan kenaikan lanjutan `< 0.6 × ATR(14)`.
 - `Bear Trap = 1`: Bar `t` tutup turun (`close_t < close_{t-1}`), tetapi dalam 2 bar harga naik `>= 1.4 × ATR(14)` dan penurunan lanjutan `< 0.6 × ATR(14)`.
@@ -74,7 +167,7 @@ flowchart TD
 
 ---
 
-### 1.3 Data Augmentation
+### 3.3 Data Augmentation
 - **MOMENT:** Diterapkan **hanya saat training** (`if self.training`) pada layer `PatchEmbedding` ([`src/models/moment_model.py`](src/models/moment_model.py), [`scripts/train_moment_15ch_pretrained.py`](scripts/train_moment_15ch_pretrained.py)) berupa **Gaussian Jittering** (`std = 0.01`) dan **Temporal Patch Masking** (menutup acak `10%–12.5%` patch agar model tidak menghafal pola lokal).
 - **Mamba:** Tidak memakai augmentasi input; regularisasi dilakukan lewat *dropout* (`0.15`).
 
@@ -89,7 +182,7 @@ flowchart LR
 
 ---
 
-### 1.4 Dataset Splitting (Train / Validation / Test)
+### 3.4 Dataset Splitting (Train / Validation / Test)
 Untuk mencegah kebocoran autokorelasi (*time-series leakage*), proyek menerapkan **Expanding Purged Walk-Forward Cross-Validation (PWF-CV)** dengan jeda **Purge 16 bar + Embargo 48 bar** (total zona buang **64 bar = 32 jam** di antara Train dan OOS Test):
 - **Fold 1:** Train `2018–2022` → Buffer 64 bar → OOS Test `2023`
 - **Fold 2:** Train `2018–2023` → Buffer 64 bar → OOS Test `2024`
@@ -108,46 +201,9 @@ flowchart LR
 
 ---
 
-## 2. Metode Training (Per Model)
+## 4. Algoritma Machine Learning (Dibahas Satu per Satu)
 
-Kedua model dilatih **secara terpisah dan asimetris** (bukan *end-to-end* bersama) agar representasi pretrained MOMENT tidak rusak (*catastrophic forgetting*).
-
-### 2.1 Metode Training Model 1 — MOMENT-1-large (PEFT / LoRA + Continual PWF-CV)
-- **Transfer Learning:** Bobot dasar `AutonLab/MOMENT-1-large` (**341.23M parameter**) **dibekukan 100%**. Hanya `PatchEmbedding15ch`, adapter **LoRA** (`r=16, alpha=32, dropout=0.05` pada `q, k, v, o`), dan `ClassificationHead` yang dilatih (**3.28M parameter = 0.954%**).
-- **Loss Function ([`src/models/loss.py`](src/models/loss.py)):** `DirectionalFocalLoss` — *Class-Balanced Focal Loss* ($\gamma = 2.0$, `alpha = [0.30, 1.10, 1.20, 1.10, 1.20]`) ditambah *Directional Auxiliary BCE Loss* ($\lambda_{\text{dir}} = 0.5$) untuk mencegah prediksi terbalik arah (`BUY` vs `SELL`).
-- **Optimasi & Continual Learning ([`src/models/trainer.py`](src/models/trainer.py)):** `AdamW` (`lr = 5e-5`, `weight_decay = 0.01`), `FP16 AMP`, *gradient accumulation* `2` (effective batch `128`), `Cosine Warmup LR`, dan *early stopping* berbasis *Composite Score* (`0.4 × SignalPrec + 0.4 × DirAcc + 0.2 × MacroF1`). Fold 2–4 melakukan *warm-start* dari checkpoint fold sebelumnya.
-
-```mermaid
-flowchart LR
-    WS["Warm-Start Checkpoint Fold Sebelumnya (Fold 1 dari Pretrained)"] --> FZ["Freeze Backbone 341.2M + Aktifkan LoRA r=16 (3.28M)"]
-    FZ --> FW["Forward Batch (64 x 2 Accum, FP16 AMP)"]
-    FW --> LS["Hitung DirectionalFocalLoss (Gamma 2.0 + Aux Dir 0.5)"]
-    LS --> OP["Update AdamW (lr 5e-5) + Cosine Warmup + Grad Clip 1.0"]
-    OP --> EV{"Composite Score Membaik?"}
-    EV -->|"Ya"| SV["Simpan moment_fold4.pt"]
-    EV -->|"Tidak (Patience Habis)"| STOP["Early Stopping"]
-```
-
-### 2.2 Metode Training Model 2 — Micro-BiMamba4TS (Supervised From Scratch)
-- **Strategi:** Seluruh **310,210 parameter** dilatih dari nol per fold secara independen terhadap MOMENT.
-- **Loss Function:** `MambaDirectionalFocalLoss` (Binary Focal Loss $\gamma = 2.0$, $\alpha = 0.6$) dikalikan bobot volatilitas ATR.
-- **Optimasi & Schedule:** `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`), `CosineAnnealingLR` (`10 epoch`, `batch = 128`, *gradient clipping* `1.0`), menyimpan checkpoint terbaik berdasarkan `val_loss` terendah.
-
-```mermaid
-flowchart LR
-    INIT["Init MicroBiMamba4TS From Scratch (310,210 Params)"] --> MB["Forward Batch (128 Window x 15ch x 64 Bar)"]
-    MB --> MLS["MambaDirectionalFocalLoss (Gamma 2.0, Alpha 0.6) x ATR Weight"]
-    MLS --> MOP["AdamW (lr 1e-3) + CosineAnnealingLR (10 Epoch) + Clip 1.0"]
-    MOP --> MEV{"Val Loss Terendah?"}
-    MEV -->|"Ya"| MSV["Simpan mamba_fold4.pt"]
-    MEV -->|"Tidak"| NEXT["Lanjut Epoch Berikutnya"]
-```
-
----
-
-## 3. Algoritma Machine Learning (Dibahas Satu per Satu)
-
-### 3.1 Model 1: `MOMENT-1-large` + LoRA (Time-Series Transformer)
+### 4.1 Model 1: `MOMENT-1-large` + LoRA (Time-Series Transformer)
 - **Algoritma Dasar:** Arsitektur **Transformer Encoder** berbasis `T5EncoderModel` (`google/flan-t5-large`, 24 layer, `d_model = 1024`, 16 attention head) yang telah melalui *self-supervised pretraining* pada miliaran titik deret waktu.
 - **Mekanisme Kerja:**
   1. Matriks input `(B, 15, 64)` dipecah menjadi **8 patch non-overlapping** masing-masing 8 bar (`15 × 8 = 120` dimensi/patch).
@@ -167,7 +223,7 @@ flowchart LR
     H --> O["Softmax 5 Kelas (HOLD, BUY 1R/2R, SELL 1R/2R)"]
 ```
 
-### 3.2 Model 2: `Micro-BiMamba4TS` (Bidirectional Selective State Space Model)
+### 4.2 Model 2: `Micro-BiMamba4TS` (Bidirectional Selective State Space Model)
 - **Algoritma Dasar ([`src/models/mamba_model.py`](src/models/mamba_model.py)):** **Selective State Space Model (S6)** murni PyTorch tanpa *Self-Attention*. Jika Transformer merata-ratakan konteks melalui bobot atensi, SSM melacak dinamika sistem kontinu–diskrit bar demi bar.
 - **Mekanisme Kerja:**
   1. Input `(B, 15, 64)` diproyeksikan ke ruang laten `(B, 64, 128)`.
@@ -193,11 +249,48 @@ flowchart LR
 
 ---
 
-## 4. Hasil Train / Validation / Test & Score Akhir (Checkpoint Terbaik)
+## 5. Metode Training (Per Model)
+
+Kedua model dilatih **secara terpisah dan asimetris** (bukan *end-to-end* bersama) agar representasi pretrained MOMENT tidak rusak (*catastrophic forgetting*).
+
+### 5.1 Metode Training Model 1 — MOMENT-1-large (PEFT / LoRA + Continual PWF-CV)
+- **Transfer Learning:** Bobot dasar `AutonLab/MOMENT-1-large` (**341.23M parameter**) **dibekukan 100%**. Hanya `PatchEmbedding15ch`, adapter **LoRA** (`r=16, alpha=32, dropout=0.05` pada `q, k, v, o`), dan `ClassificationHead` yang dilatih (**3.28M parameter = 0.954%**).
+- **Loss Function ([`src/models/loss.py`](src/models/loss.py)):** `DirectionalFocalLoss` — *Class-Balanced Focal Loss* ($\gamma = 2.0$, `alpha = [0.30, 1.10, 1.20, 1.10, 1.20]`) ditambah *Directional Auxiliary BCE Loss* ($\lambda_{\text{dir}} = 0.5$) untuk mencegah prediksi terbalik arah (`BUY` vs `SELL`).
+- **Optimasi & Continual Learning ([`src/models/trainer.py`](src/models/trainer.py)):** `AdamW` (`lr = 5e-5`, `weight_decay = 0.01`), `FP16 AMP`, *gradient accumulation* `2` (effective batch `128`), `Cosine Warmup LR`, dan *early stopping* berbasis *Composite Score* (`0.4 × SignalPrec + 0.4 × DirAcc + 0.2 × MacroF1`). Fold 2–4 melakukan *warm-start* dari checkpoint fold sebelumnya.
+
+```mermaid
+flowchart LR
+    WS["Warm-Start Checkpoint Fold Sebelumnya (Fold 1 dari Pretrained)"] --> FZ["Freeze Backbone 341.2M + Aktifkan LoRA r=16 (3.28M)"]
+    FZ --> FW["Forward Batch (64 x 2 Accum, FP16 AMP)"]
+    FW --> LS["Hitung DirectionalFocalLoss (Gamma 2.0 + Aux Dir 0.5)"]
+    LS --> OP["Update AdamW (lr 5e-5) + Cosine Warmup + Grad Clip 1.0"]
+    OP --> EV{"Composite Score Membaik?"}
+    EV -->|"Ya"| SV["Simpan moment_fold4.pt"]
+    EV -->|"Tidak (Patience Habis)"| STOP["Early Stopping"]
+```
+
+### 5.2 Metode Training Model 2 — Micro-BiMamba4TS (Supervised From Scratch)
+- **Strategi:** Seluruh **310,210 parameter** dilatih dari nol per fold secara independen terhadap MOMENT.
+- **Loss Function:** `MambaDirectionalFocalLoss` (Binary Focal Loss $\gamma = 2.0$, $\alpha = 0.6$) dikalikan bobot volatilitas ATR.
+- **Optimasi & Schedule:** `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`), `CosineAnnealingLR` (`10 epoch`, `batch = 128`, *gradient clipping* `1.0`), menyimpan checkpoint terbaik berdasarkan `val_loss` terendah.
+
+```mermaid
+flowchart LR
+    INIT["Init MicroBiMamba4TS From Scratch (310,210 Params)"] --> MB["Forward Batch (128 Window x 15ch x 64 Bar)"]
+    MB --> MLS["MambaDirectionalFocalLoss (Gamma 2.0, Alpha 0.6) x ATR Weight"]
+    MLS --> MOP["AdamW (lr 1e-3) + CosineAnnealingLR (10 Epoch) + Clip 1.0"]
+    MOP --> MEV{"Val Loss Terendah?"}
+    MEV -->|"Ya"| MSV["Simpan mamba_fold4.pt"]
+    MEV -->|"Tidak"| NEXT["Lanjut Epoch Berikutnya"]
+```
+
+---
+
+## 6. Hasil Evaluasi & Score Akhir (Checkpoint Terbaik)
 
 Evaluasi di bawah ini diambil langsung dari metadata checkpoint terbaik (**Fold 4**: [`checkpoints/pwf_cv_2018/moment_fold4.pt`](checkpoints/pwf_cv_2018/moment_fold4.pt) dan [`checkpoints/pwf_cv_2018/mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt)) serta laporan resmi [`reports/pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json).
 
-### 4.1 Metrik Klasifikasi per Model Terbaik
+### 6.1 Metrik Klasifikasi per Model Terbaik
 | Model & Checkpoint | Epoch Terbaik | Train Metrics | Val / OOS Test Loss | Score / Metrik Klasifikasi OOS (2026) |
 | :--- | :---: | :--- | :---: | :--- |
 | **MOMENT-1-large + LoRA**<br>`moment_fold4.pt` | `7` | *Tidak tersimpan di file `.pt`* | `1.1179` | **Composite Score: `0.3097`**<br>Accuracy: `27.18%` · Macro F1: `0.2573`<br>Non-HOLD Precision: `23.37%` · Dir. Acc: `41.20%` |
@@ -213,7 +306,7 @@ flowchart LR
     S2 --> S3
 ```
 
-### 4.2 Hasil Simulasi Trading Dual-Brain OOS & 3 Scientific Gates
+### 6.2 Hasil Simulasi Trading Dual-Brain OOS & 3 Scientific Gates
 Simulasi dijalankan dengan modal awal **`$250.00`**, biaya transaksi realistis (spread, slippage, komisi), eksekusi *next-open*, dan **Monte Carlo 1,000 iterasi**:
 
 | Periode Uji (OOS) | Total Trade | Win Rate | Net PnL | Profit Factor | Sharpe Ratio | Max Drawdown |
@@ -241,13 +334,13 @@ flowchart TD
 
 ---
 
-## 5. Gambaran Keseluruhan Pipeline (End-to-End Integration)
+## 7. Gambaran Keseluruhan Pipeline (End-to-End Integration)
 
-Secara menyeluruh, sistem menggabungkan **Point 1 (Data & Fitur Stasioner)** → **Point 2 (Training PWF-CV Terpisah)** → **Point 3 (Inferensi Dual-Brain: MOMENT + Mamba)** → **Point 4 (Checkpoint & Gate Risiko Deterministik)** menjadi satu alur produksi yang kausal dan bebas intervensi emosional:
+Secara menyeluruh, seluruh bagian di atas menyatu dalam alur produksi yang kausal di [`src/frame/live/agent.py`](src/frame/live/agent.py) dan [`src/frame/gui/worker.py`](src/frame/gui/worker.py):
 
-1. Data M30 mentah diubah menjadi tensor `15 channel × 64 bar` yang invarian terhadap level harga nominal.
-2. Pada fase riset, data dipotong secara kronologis (*Purge + Embargo*) untuk melatih **MOMENT** (arah) dan **Mamba** (anti-trap) hingga menghasilkan checkpoint Fold 4.
-3. Pada fase inferensi ([`src/frame/live/agent.py`](src/frame/live/agent.py)):
+1. **Data & Fitur (Bab 3):** Data M30 mentah diubah menjadi tensor `15 channel × 64 bar` yang invarian terhadap level harga nominal.
+2. **Model & Training (Bab 4–5):** **MOMENT** (Transformer arah) dan **Mamba** (SSM anti-trap) dilatih terpisah dengan *Purge + Embargo* hingga menghasilkan checkpoint terbaik Fold 4.
+3. **Inferensi & Eksekusi (Bab 6 → Live/Backtest):**
    - **MOMENT** menghasilkan probabilitas 5 kelas. Jika keyakinan `< 0.32` atau margin atas `HOLD < 0.01`, keputusan otomatis `HOLD`.
    - Jika MOMENT memberi sinyal `BUY`/`SELL`, **Mamba** memeriksa probabilitas trap pada arah tersebut. Bila risiko trap `>= 0.35` (live) atau `>= 0.42` (PWF-CV), transaksi **dibatalkan (Veto)**.
    - Sinyal yang lolos masuk ke **Deterministic Risk & OMS Layer** (News Blackout, Session Window, EMA200 Trend Filter, Structural SL/TP, Breakeven `+0.75R`, Ratchet `+1.2R`, Trailing `+1.5R`, Friday Close-Out).
@@ -267,83 +360,4 @@ flowchart TD
     G2 -->|"Ya (Trap Terdeteksi)"| HOLD
     G2 -->|"Tidak (Aman)"| OMS["4. Deterministic Risk Gate & 4-Stage OMS"]
     OMS --> OUT["5. Output Eksekusi + Audit PWF-CV / Monte Carlo"]
-```
-
----
-
-## 6. Instalasi & Setup (`Installation`)
-
-### 6.1 Prasyarat Sistem
-- **Sistem Operasi:** Windows 10 / 11 (direkomendasikan untuk launcher `.bat` dan integrasi terminal `MetaTrader5`).
-- **Python:** Python `3.11+` (diverifikasi berjalan normal pada `Python 3.14.2`).
-- **Koneksi & Ruang Disk:** ~3 GB ruang kosong dan koneksi internet saat startup pertama untuk mengunduh backbone `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (~1.3 GB cache HuggingFace sekali unduh).
-- **MetaTrader 5 (Opsional):** Hanya diperlukan jika ingin mengambil feed broker MT5 atau mengeksekusi order live. Tanpa MT5, Desktop Cockpit tetap bisa berjalan penuh memakai feed **Yahoo Finance / Emulator** dan **Causal Backtest**.
-
-### 6.2 Langkah Instalasi (Step-by-Step)
-1. **Clone repository & masuk ke folder proyek:**
-   ```powershell
-   git clone https://github.com/ALIFHAIKAL21/FRAME.git
-   cd FRAME
-   ```
-2. **Buat virtual environment bernama `.venv`:**
-   *(Wajib `.venv` karena [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) dan [`Install_FRAME.bat`](Install_FRAME.bat) memanggil `.venv\Scripts\python.exe`.)*
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\python.exe -m pip install --upgrade pip
-   ```
-3. **Install seluruh dependencies Desktop Cockpit:**
-   ```powershell
-   .venv\Scripts\pip.exe install -r requirements.txt
-   ```
-   > **Pengguna GPU NVIDIA (Opsional):** Jika ingin inferensi CUDA lebih cepat, install PyTorch CUDA sebelum atau sesudah langkah di atas:
-   > `.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126`
-4. **(Opsional) Pre-download Cache Backbone MOMENT:**
-   Agar startup aplikasi pertama lebih cepat, unduh cache HuggingFace lebih dulu lewat terminal:
-   ```powershell
-   .venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('AutonLab/MOMENT-1-large'); snapshot_download('google/flan-t5-large')"
-   ```
-5. **(Opsional) Konfigurasi `.env` & Shortcut Desktop:**
-   - Buat file `.env` di root proyek jika ingin menimpa kredensial login default (`FLOWDEV_MASTER_USER`, `FLOWDEV_MASTER_PASS`, `FLOWDEV_MASTER_PIN`), koneksi database (`DATABASE_URL`), atau notifikasi Telegram.
-   - Jalankan [`Install_FRAME.bat`](Install_FRAME.bat) jika ingin membuat ikon executable `FRAME.exe` dan shortcut Desktop Windows.
-
----
-
-## 7. Panduan Pengguna Desktop Cockpit (`User Guide`)
-
-### 7.1 Meluncurkan Aplikasi & Login Gatekeeper
-1. Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau ketik `.venv\Scripts\python.exe FRAME.py`).
-2. Saat dialog **Operator Authentication** ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) muncul, pilih mode akses:
-   - **Full Control (`MASTER_TRADER`):** Masukkan Quick PIN **`789012`** *(atau tab Full Login: `alifhaikal` / `sniper2026!`)*.
-   - **Read-Only (`AUDITOR_VIEWER`):** Masukkan Quick PIN **`123456`** *(catatan: tombol `EXECUTE SIMULATION` dan kontrol trading live dinonaktifkan pada mode Auditor)*.
-
-### 7.2 Menggunakan Tab 0 — `LIVE TRADER`
-- **Feed Otomatis:** Aplikasi otomatis menyambung ke `MT5 Native` (jika terminal MT5 terbuka & login) → fallback ke `Yahoo Finance (GC=F)` → fallback ke `Market Emulator`, sehingga grafik real-time dan sinyal AI tetap aktif tanpa akun broker.
-- **Urutan Operasional Aman:**
-  1. Atur modal, *sizing mode*, dan pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** terpilih.
-  2. *(Jika memakai broker MT5)* Login terlebih dahulu di aplikasi MetaTrader 5, lalu klik **`TEST MT5 CONNECTION`**.
-  3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci parameter risiko.
-  4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mengaktifkan pemindaian sinyal & eksekusi otomatis (secara default aplikasi mulai dalam status aman `STANDBY`).
-  5. Gunakan **`EMERGENCY CLOSE ALL POSITIONS`** kapan saja untuk menutup seluruh posisi aktif seketika.
-
-### 7.3 Menggunakan Tab 1 — `CAUSAL BACKTEST`
-1. Pilih **Period Scope** (tahun `2023–2026` atau rentang bulan), **Initial Capital**, **Position Sizing Mode** (`Dual-Mode Comparison`, `Dynamic Compounding`, atau `Flat 0.01 Lot`), serta **Opportunity Strategy Profile**:
-   - `Medallion Dual-Stream` *(Default — kombinasi Anchor MOMENT+Mamba dengan LightGBM SMC Scalper)*.
-   - `Ultra-Institutional Baseline` *(Mode murni Dual-Brain MOMENT+Mamba)*.
-2. Klik **`EXECUTE SIMULATION`**.
-3. Tinjau hasil di 5 tab kanan: **`PERFORMANCE ANALYTICS`** (kurva ekuitas), **`TRADINGVIEW INSPECTOR`** (plot entry/SL/TP per candle), **`MONTHLY BREAKDOWN`**, **`TRADE JOURNAL`** *(double-click baris trade untuk langsung lompat ke candle-nya)*, dan **`SYSTEM DIAGNOSTICS`**.
-4. Klik **`EXPORT REPORT (JSON / PNG)`** jika ingin menyimpan laporan hasil simulasi.
-
-### 7.4 Troubleshooting Singkat
-- **Aplikasi gagal terbuka / langsung tertutup:** Periksa detail stack trace di `logs/frame_crash.log` atau `logs/faulthandler.log`.
-- **Sinyal AI belum muncul di beberapa detik awal:** Model `MOMENT-1-large` sedang dimuat/diunduh di *background thread* agar UI tidak macet; tunggu hingga log/badge status selesai inisialisasi.
-- **Muncul pesan *"FRAME Sedang Berjalan (24/7 Active)"*:** Menutup jendela utama akan meminimalkan aplikasi ke **System Tray Windows** (ikon dekat jam taskbar) untuk menjaga sesi background; klik ikon tray untuk membukanya lagi.
-- **Tombol `EXECUTE SIMULATION` tidak bisa diklik:** Pastikan Anda login menggunakan PIN **`789012`** (`MASTER_TRADER`), bukan PIN Auditor (`123456`).
-
-```mermaid
-flowchart LR
-    S1["1. Clone Repo & Buat .venv"] --> S2["2. pip install -r requirements.txt"]
-    S2 --> S3["3. Jalankan START_DESKTOP_COCKPIT.bat"]
-    S3 --> S4["4. Login Gatekeeper (PIN 789012 = Full Control)"]
-    S4 --> T0["Tab 0: LIVE TRADER -> Lock Config -> Arm Agent"]
-    S4 --> T1["Tab 1: CAUSAL BACKTEST -> Pilih Periode/Profil -> EXECUTE SIMULATION"]
 ```
