@@ -1,4 +1,18 @@
+<div align="center">
+
+<img src="assets/LOGO_UTAMA.jpg" alt="FRAME — Flowdev Recurrent Algorithmic Trade Engine" width="520" />
+
 # FRAME (FLOWDEV RECURENT ALGORITMIC TRADE ENGINE)
+
+**Dual-Brain Time-Series Deep Learning & Quantitative Trading Cockpit for XAU/USD (M30)**
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![MOMENT](https://img.shields.io/badge/Backbone-MOMENT--1--large%20%2B%20LoRA-0F172A?style=flat-square)
+![Mamba](https://img.shields.io/badge/Gate-Micro--BiMamba4TS%20SSM-00BFA5?style=flat-square)
+![UI](https://img.shields.io/badge/Desktop-PySide6%20Cockpit-41CD52?style=flat-square&logo=qt&logoColor=white)
+
+</div>
 
 Aplikasi desktop trading kuantitatif dan riset **Deep Learning Time-Series** untuk pasangan **XAU/USD (Gold)** timeframe **30 menit (M30)**.
 
