@@ -33,7 +33,8 @@
 ### Navigasi Cepat
 - **Gambaran & Tampilan:** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output) · [Tampilan Aplikasi](#tampilan-aplikasi-desktop-cockpit)
 - **Panduan Pakai:** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
-- **Riset Machine Learning (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
+- **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
+- **Riset Machine Learning — AI (Bagian II):** [2. Arsitektur & Algoritma AI](#2-arsitektur-dan-algoritma-ai) · [2.1 MOMENT + LoRA](#21-model-1-moment-1-large-dan-lora-penentu-arah) · [2.2 Micro-BiMamba4TS](#22-model-2-micro-bimamba4ts-ssm-pendeteksi-jebakan) · [2.3 Loss & Training](#23-fungsi-loss-dan-algoritma-training) · [2.4 Consensus Gate](#24-algoritma-konsensus-dual-brain-fusion-gate)
 
 ---
 
@@ -225,3 +226,71 @@ Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu memboco
 | **Fold 2** | **`66,537`** bar (`2018–2023`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,823`** bar (`2024`) |
 | **Fold 3** | **`78,408`** bar (`2018–2024`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,736`** bar (`2025`) |
 | **Fold 4 *(Final)*** | **`90,192`** bar (`2018–2025`) | **`64`** bar (`16 + 48`, `32 jam`) | **`8,617`** bar (`2026` s/d Mei) |
+
+---
+
+## 2. ARSITEKTUR DAN ALGORITMA AI
+
+> **Inti Cepat:** Sistem memakai **arsitektur *Dual-Brain*** — **dua model AI berbeda cara kerja** membaca data yang sama (**`15` fitur × `64` candle M30**). **`MOMENT-1-large`** bertindak sebagai **analis tren besar** (`BUY / SELL / HOLD`), **`Micro-BiMamba4TS`** bertindak sebagai **detektor jebakan arah** (*Bull/Bear Trap*), lalu keduanya disaring **Gerbang Konsensus** sebelum menjadi sinyal akhir. *(Hasil evaluasi training & performa trading dibahas pada bab berikutnya.)*
+
+Diagram arsitektur di bawah direproduksi langsung oleh [`scripts/generate_architecture_diagram.py`](scripts/generate_architecture_diagram.py):
+
+<div align="center">
+  <img src="assets/dual_brain_architecture.png" alt="Dual-Brain AI Architecture — MOMENT-1-large + LoRA and Micro-BiMamba4TS SSM" width="940" />
+</div>
+
+| Komponen | Model 1: `MOMENT-1-large + LoRA` | Model 2: `Micro-BiMamba4TS SSM` |
+| :--- | :--- | :--- |
+| **Peran Utama** | Penentu arah tren & target (`HOLD`, `BUY/SELL 1R–2R`) | Pendeteksi jebakan pembalikan mendadak (*Bull/Bear Trap*) |
+| **Jenis Arsitektur** | *Transformer Foundation Model* (`T5-Large`, `24` layer) | *Bidirectional Selective State Space Model* (`S6`, `2` layer) |
+| **Cara Membaca Waktu** | **Global per Blok:** `64` bar dipotong jadi `8` patch (`4` jam/blok) | **Sekuensial Dua Arah:** scan `64` bar maju & mundur tiap candle |
+| **Jumlah Parameter** | **`344,516,101`** (`341.23M` beku + **`3,284,997` dilatih / `0.954%`**) | **`310,210`** (`100%` dilatih, checkpoint `~1.26 MB`) |
+| **Output & Aktivasi** | `5` probabilitas kelas via **Softmax** | `2` probabilitas independen via **Sigmoid** (`p_bull`, `p_bear`) |
+
+---
+
+### 2.1 Model 1: MOMENT-1-large dan LoRA (Penentu Arah)
+
+Jika diibaratkan manusia, **`MOMENT-1-large`** adalah **analis tren makro**: ia meringkas konteks `32` jam ke belakang menjadi **`8` blok waktu** (`4` jam/blok) agar tidak mudah terkecoh riak candle kecil ([`train_moment_15ch_pretrained.py`](scripts/train_moment_15ch_pretrained.py), [`moment_model.py`](src/models/moment_model.py)).
+
+1. **Patch Embedding (`15ch`):** Input `(B, 15, 64)` dipotong menjadi `8` patch *non-overlapping* (`patch_len = 8`, `stride = 8`), diproyeksikan `Linear(120 → 1024)` + *learnable positional encoding*. Khusus saat *training*, ditambah regulasi *Gaussian jitter* (`0.01`) dan *temporal patch masking* (`10%`).
+2. **Backbone Beku + Adapter LoRA (`PEFT`):** Menggunakan bobot *pretrained* `AutonLab/MOMENT-1-large` (basis encoder `google/flan-t5-large`, `d_model = 1024`, `16` *heads*, `d_ff = 2816`). Sebanyak **`341.23M`** bobot dasar **dibekukan** agar pengetahuan umum *time-series* tidak rusak dan model tidak *overfit* pada data pasar ber-*noise*; hanya matriks rendah **LoRA (`r = 16`, `α = 32`, `dropout = 0.05`)** yang dilatih pada proyeksi atensi `q, k, v, o`.
+3. **Pooling & Head:** Keluaran `8` patch dirata-rata (`(B, 8, 1024) → (B, 1024)`), lalu masuk ke `LayerNorm → Dropout(0.2) → Linear(1024 → 5)` menjadi 5 probabilitas kelas (`HOLD`, `BUY_1R`, `BUY_2R`, `SELL_1R`, `SELL_2R`).
+
+---
+
+### 2.2 Model 2: Micro-BiMamba4TS SSM (Pendeteksi Jebakan)
+
+Jika `MOMENT` memantau gambar besar per 4 jam, **`Micro-BiMamba4TS`** adalah **inspektur mikro**: model *Bidirectional Selective State Space Model (`S6`)* ringan dalam *pure PyTorch* (tanpa kompilasi C++) yang memantau urutan candle demi candle dengan kompleksitas waktu linear $O(L)$ ([`mamba_model.py`](src/models/mamba_model.py)).
+
+1. **Resolusi Penuh 64 Candle:** Input diputar `(B, 15, 64) → (B, 64, 15)` lalu diproyeksikan ke `Linear(15 → 128) + LayerNorm` tanpa *patching* dan tanpa *jitter/masking*, sehingga rincian candle terakhir tetap utuh.
+2. **Dual-Scan Selective SSM (`2` Layer, `d_model = 128`, `d_state = 16`):** Sinyal dipindai serentak dari **arah maju (`1 → 64`)** dan **arah mundur (`64 → 1`, `torch.flip`)**. Tiap blok `FastSelectiveSSM` memecah fitur menjadi jalur sinyal & gerbang `[u, z]`, menyaring pola lokal lewat `Causal Conv1D(kernel = 4) + SiLU`, memproses dinamika state kontinu $h'(t) = A h(t) + B x(t)$ dengan parameter $\Delta, B, C$ yang adaptif terhadap input, lalu mengalikannya dengan gerbang `y × SiLU(z)`.
+3. **Head Dua Arah:** State akhir scan maju dan mundur digabung (`(B, 128) + (B, 128) → (B, 256)`), diproses lewat `Linear(256 → 64) → GELU → Dropout → Linear(64 → 2) + Sigmoid` menjadi dua probabilitas bebas: **`[P(Bull Trap), P(Bear Trap)]`**.
+
+---
+
+### 2.3 Fungsi Loss dan Algoritma Training
+
+Karena pasar emas sering *sideways* (`HOLD ~40.1%`), *Cross-Entropy* biasa mudah membuat model malas menebak `HOLD` terus atau tertukar arah `BUY` vs `SELL` (*Directional Inversion*). Algoritma training di [`loss.py`](src/models/loss.py) dan [`trainer.py`](src/models/trainer.py) merancang objektif khusus:
+
+- **Objektif Model 1 (`DirectionalFocalLoss`):** Gabungan **Class-Balanced Focal Loss** untuk menekan gradien sampel `HOLD` yang dominan dan mudah + **Directional Auxiliary Loss** guna menghukum salah tebak kubu `BUY {1,2}` vs `SELL {3,4}` pada sampel aktif:
+
+$$\mathcal{L}_{\text{total}} = \underbrace{-\alpha_t (1 - p_t)^{\gamma} \log(p_t)}_{\text{Focal Loss } (\gamma=2.0)} + \lambda_{\text{dir}} \cdot \underbrace{\mathrm{BCE}\!\left(q_{\text{BUY}},\, d\right)}_{\text{Directional Aux } (\lambda_{\text{dir}}=0.5)}$$
+
+  dengan bobot kelas $\alpha = [0.30,\, 1.10,\, 1.20,\, 1.10,\, 1.20]$ (di [`train_moment_15ch_pretrained.py`](scripts/train_moment_15ch_pretrained.py)) dan probabilitas arah relatif $q_{\text{BUY}} = P_{\text{BUY}} / (P_{\text{BUY}} + P_{\text{SELL}} + \epsilon)$.
+- **Target Model 2 (`Trap Spotter`):** Diprediksi sebagai dua kelas biner terpisah (*Sigmoid*) dengan bobot sampel mengikuti volatilitas ATR: $\text{clip}(\text{ATR}_{14} / 15.0,\, 0.5,\, 2.5)$.
+- **Optimasi & *Early Stopping* Anti-Curang (`MOMENTTrainer`):** Optimizer **`AdamW`** (`lr = 5e-5`, `weight_decay = 0.01`, `grad_clip = 1.0`), presisi campuran **`AMP FP16`**, *gradient accumulation* (`64 × 2 = 128`), serta **`Warmup + Cosine Annealing`**. Penentuan checkpoint terbaik **tidak memakai akurasi mentah**, melainkan **`Composite Score`** *(syarat minimal `≥ 500` sinyal aktif non-HOLD)*:
+
+$$\text{Composite Score} = 0.4 \cdot \text{Signal Precision} + 0.4 \cdot \text{Directional Accuracy} + 0.2 \cdot \text{Macro F1}$$
+
+---
+
+### 2.4 Algoritma Konsensus Dual-Brain (Fusion Gate)
+
+Pada tahap inferensi ([`_infer_signal`](src/frame/live/agent.py#L977-L1016) & [`constants.py`](src/frame/constants.py)), sinyal akhir tidak ditentukan satu model saja, melainkan melewati **dua saringan berurutan**:
+
+| Tahap | Aturan Logika pada Kode | Keputusan |
+| :--- | :--- | :--- |
+| **1. Saringan Keyakinan `MOMENT`** | Hitung keyakinan kelas aktif tertinggi `conf = max(P(BUY_1R..SELL_2R))` dan margin `conf − P(HOLD)`. Wajib lolos **`conf ≥ 0.32`** (`TAU_BASE`) dan **`margin ≥ 0.01`**. | Jika gagal → **`HOLD`** *(keyakinan belum cukup jauh dari netral)* |
+| **2. Gerbang Veto `Micro-BiMamba4TS`** | Jika `MOMENT` memilih **`BUY`**, cek `P(Bull Trap) ≥ 0.35` *(atau `0.42` di profil fold sebelumnya)*.<br>Jika `MOMENT` memilih **`SELL`**, cek `P(Bear Trap) ≥ 0.35`. | Jika melewati ambang bahaya → **DIBLOKIR (`HOLD: BULL/BEAR TRAP`)** |
+| **3. Sinyal Konsensus Bersih** | Lolos keyakinan `MOMENT` **dan** aman dari veto jebakan `Mamba`. | Keluarkan **`BUY`** atau **`SELL`** *(masuk ke Risiko & Evaluasi di Bab 3)* |
