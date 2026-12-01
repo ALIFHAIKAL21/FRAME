@@ -401,7 +401,7 @@ def plot_labeling_distribution(
     plt.close(fig)
 
 
-def _draw_paper_block(
+def _draw_minimal_box(
     ax,
     x: float,
     y: float,
@@ -409,159 +409,149 @@ def _draw_paper_block(
     h: float,
     title: str,
     lines: list,
-    header_h: float = 4.2,
+    title_h: float = 4.2,
     center_body: bool = False,
 ) -> None:
-    """Draw a sharp-cornered academic flowchart block with solid dark Navy header bar."""
-    outer = patches.FancyBboxPatch(
+    """Draw a clean minimalist white box with crisp black border and horizontal title divider."""
+    rect = patches.FancyBboxPatch(
         (x, y), w, h,
-        boxstyle="round,pad=0,rounding_size=0.8",
-        facecolor="#FFFFFF", edgecolor="#0F172A", linewidth=1.35, zorder=3,
+        boxstyle="round,pad=0,rounding_size=0.6",
+        facecolor="#FFFFFF", edgecolor="#000000", linewidth=1.45, zorder=3,
     )
-    ax.add_patch(outer)
+    ax.add_patch(rect)
 
-    header = patches.Rectangle((x, y + h - header_h), w, header_h, facecolor="#17365D", edgecolor="none", zorder=4)
-    ax.add_patch(header)
-    header.set_clip_path(outer)
-
-    # Re-stroke crisp outer border over clipped header
-    border = patches.FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle="round,pad=0,rounding_size=0.8",
-        facecolor="none", edgecolor="#0F172A", linewidth=1.35, zorder=5,
-    )
-    ax.add_patch(border)
+    div_y = y + h - title_h
+    ax.plot([x, x + w], [div_y, div_y], color="#000000", linewidth=0.95, zorder=4)
 
     ax.text(
-        x + w / 2.0, y + h - header_h / 2.0, title,
-        ha="center", va="center", fontsize=10.2, fontweight="bold",
-        color="#FFFFFF", fontfamily="serif", zorder=6,
+        x + w / 2.0, y + h - title_h / 2.0, title,
+        ha="center", va="center", fontsize=10.8, fontweight="bold",
+        color="#000000", fontfamily="sans-serif", zorder=5,
     )
 
     body_text = "\n".join(lines)
-    body_cy = y + (h - header_h) / 2.0
+    body_cy = y + (h - title_h) / 2.0
     if center_body:
         ax.text(
             x + w / 2.0, body_cy, body_text,
-            ha="center", va="center", fontsize=9.5, color="#0F172A",
-            fontfamily="serif", linespacing=1.55, zorder=6,
+            ha="center", va="center", fontsize=10.1, color="#111827",
+            fontfamily="sans-serif", linespacing=1.55, zorder=5,
         )
     else:
         ax.text(
             x + 1.8, body_cy, body_text,
-            ha="left", va="center", fontsize=9.3, color="#0F172A",
-            fontfamily="serif", linespacing=1.55, zorder=6,
+            ha="left", va="center", fontsize=9.9, color="#111827",
+            fontfamily="sans-serif", linespacing=1.55, zorder=5,
         )
 
 
-def _draw_ortho_arrow(ax, pts: list, lw: float = 1.2) -> None:
+def _draw_ortho_arrow(ax, pts: list, lw: float = 1.3) -> None:
     """Draw strictly horizontal/vertical 90-degree stepped orthogonal connector ending with an arrowhead."""
     if len(pts) >= 3:
         xs = [p[0] for p in pts[:-1]]
         ys = [p[1] for p in pts[:-1]]
-        ax.plot(xs, ys, color="#0F172A", linewidth=lw, solid_joinstyle="miter", zorder=2)
+        ax.plot(xs, ys, color="#000000", linewidth=lw, solid_joinstyle="miter", zorder=2)
     arr = patches.FancyArrowPatch(
         pts[-2], pts[-1],
-        arrowstyle="-|>,head_length=5.5,head_width=3.5",
-        color="#0F172A", linewidth=lw, shrinkA=0, shrinkB=0, zorder=5,
+        arrowstyle="-|>,head_length=6.0,head_width=3.8",
+        color="#000000", linewidth=lw, shrinkA=0, shrinkB=0, zorder=5,
     )
     ax.add_patch(arr)
 
 
 def plot_dataset_flow_diagram(out_path: pathlib.Path) -> None:
-    """Render minimalist academic orthogonal block diagram summarizing dataset -> dual-model data flow."""
-    fig, ax = plt.subplots(figsize=(10.8, 10.6), dpi=240, facecolor="#FFFFFF")
+    """Render minimalist B&W flowchart strictly aligned with README Subsections 1.1 -> 1.2 -> 1.3 -> Model Training."""
+    fig, ax = plt.subplots(figsize=(11.0, 10.6), dpi=240, facecolor="#FFFFFF")
     ax.set_facecolor("#FFFFFF")
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
     ax.axis("off")
 
-    # Dashed phase groups matching standard paper schematic aesthetic
-    for gx, gy, gw, gh in (
-        (3.0, 48.5, 94.0, 49.0),
-        (7.5, 24.0, 85.0, 20.0),
-        (13.0, 2.5, 74.0, 17.0),
-    ):
-        ax.add_patch(
-            patches.FancyBboxPatch(
-                (gx, gy), gw, gh,
-                boxstyle="round,pad=0,rounding_size=1.2",
-                facecolor="none", edgecolor="#1E293B", linewidth=0.95, linestyle="--", zorder=1,
-            )
+    # 1.1 Dataset & Distribusi Data
+    _draw_minimal_box(
+        ax, 12.0, 81.5, 76.0, 15.0,
+        "1.1 DATASET & DISTRIBUSI DATA",
+        [
+            "• Data historis MT5 XAU/USD M30: 99,000 bar (Mei 2018 – Okt 2026 UTC, 8.41 tahun)",
+            "• Harga nominal bergeser ~5× (USD 1,160.07 → USD 5,598.03) & volatilitas right-skewed",
+        ],
+        center_body=False,
+    )
+
+    _draw_ortho_arrow(ax, [(50.0, 81.5), (50.0, 75.5)])
+
+    # 1.2 Data Preprocessing, Cleaning & Normalisasi
+    _draw_minimal_box(
+        ax, 8.0, 56.0, 84.0, 19.5,
+        "1.2 DATA PREPROCESSING, CLEANING & NORMALISASI",
+        [
+            "• Zero-Deletion Cleaning: 4 bad tick (>5×ATR) di-clamp in-place, 4,213 rollover ditandai",
+            "• Normalisasi Scale-Free (EMA-64 / ATR-64 & Vol Z-Score) + pangkas 127 bar warmup",
+            "• Menghasilkan 98,873 bar murni teknikal berbentuk tensor sekuens (N, 15, 64)",
+        ],
+        center_body=False,
+    )
+
+    # T-split from 1.2 -> 1.3 Dual Labeling
+    ax.plot([50.0, 50.0], [56.0, 51.8], color="#000000", lw=1.3, zorder=2)
+    _draw_ortho_arrow(ax, [(50.0, 51.8), (27.25, 51.8), (27.25, 44.5)])
+    _draw_ortho_arrow(ax, [(50.0, 51.8), (72.75, 51.8), (72.75, 44.5)])
+
+    # Subtle dashed frame strictly for 1.3 Dataset Labeling
+    ax.add_patch(
+        patches.FancyBboxPatch(
+            (4.0, 23.0), 92.0, 25.0,
+            boxstyle="round,pad=0,rounding_size=0.8",
+            facecolor="none", edgecolor="#000000", linewidth=1.0, linestyle="--", zorder=1,
         )
+    )
+    ax.text(
+        50.0, 48.0, "1.3 DATASET LABELING",
+        ha="center", va="center", fontsize=10.2, fontweight="bold", color="#000000",
+        fontfamily="sans-serif", bbox=dict(facecolor="#FFFFFF", edgecolor="none", pad=3.0), zorder=4,
+    )
 
-    # Group 1: Dataset -> Dual Target Preparation
-    _draw_paper_block(
-        ax, 23.0, 79.0, 54.0, 16.2,
-        "RAW DATASET & PREPROCESSING",
+    _draw_minimal_box(
+        ax, 6.5, 25.0, 41.5, 19.5,
+        "Label Model 1: Triple Barrier",
         [
-            "99,000 Bar XAU/USD M30 (2018–2026 UTC)",
-            "In-Place Cleaning (4 Bad Tick Clamp, 4,213 Rollover Flag)",
-            "15 Fitur Scale-Free (EMA-64/ATR-64) → 98,873 Bar Valid",
-        ],
-        center_body=True,
-    )
-    _draw_paper_block(
-        ax, 5.5, 51.0, 42.5, 20.5,
-        "PREPARASI MODEL 1: DIRECTION",
-        [
-            "1. Split PWF-CV (Purge 16 + Embargo 48 Bar)",
-            "2. Triple Barrier K=16 (5 Kelas Net-of-Cost)",
-            "3. Tensor (N, 15, 64) + On-the-Fly Jitter/Mask",
+            "• Horizon K=16 bar (8 jam), Net-of-Cost",
+            "• 5 Kelas: HOLD 40.10%, BUY/SELL 1R-2R",
+            "• Split PWF-CV (Purge 16 + Embargo 48)",
         ],
     )
-    _draw_paper_block(
-        ax, 52.0, 51.0, 42.5, 20.5,
-        "PREPARASI MODEL 2: TRAP SPOTTER",
+    _draw_minimal_box(
+        ax, 52.0, 25.0, 41.5, 19.5,
+        "Label Model 2: Directional Trap",
         [
-            "1. Split PWF-CV (Purge 16 + Embargo 48 Bar)",
-            "2. Directional Trap Label H=2 (Bull/Bear Trap)",
-            "3. Tensor (N, 15, 64) Tanpa Augmentasi Input",
+            "• Horizon H=2 bar (1 jam), Bobot ATR",
+            "• Bull Trap 5.58%, Bear Trap 5.51%",
+            "• Split PWF-CV (Purge 16 + Embargo 48)",
         ],
     )
 
-    # T-split from Top block into the two Preparation blocks
-    ax.plot([50.0, 50.0], [79.0, 75.5], color="#0F172A", lw=1.2, zorder=2)
-    _draw_ortho_arrow(ax, [(50.0, 75.5), (26.75, 75.5), (26.75, 71.5)])
-    _draw_ortho_arrow(ax, [(50.0, 75.5), (73.25, 75.5), (73.25, 71.5)])
+    # Straight down into both models (Training stage - detailed in Bab 2)
+    _draw_ortho_arrow(ax, [(27.25, 25.0), (27.25, 17.5)])
+    _draw_ortho_arrow(ax, [(72.75, 25.0), (72.75, 17.5)])
 
-    # Group 2: Parallel Model Streams
-    _draw_paper_block(
-        ax, 10.5, 26.2, 37.5, 15.6,
-        "MODEL 1: MOMENT-1-LARGE + LoRA",
+    _draw_minimal_box(
+        ax, 6.5, 3.0, 41.5, 14.5,
+        "Model 1: MOMENT-1-large + LoRA",
         [
-            "1. Backbone T5 Beku + LoRA (r=16)",
-            "2. Output: 5 Kelas Aksi (HOLD, BUY/SELL 1R-2R)",
+            "• Menerima tensor (15, 64) & label 5 kelas",
+            "• Masuk tahap training (detail di Bab 2)",
         ],
     )
-    _draw_paper_block(
-        ax, 52.0, 26.2, 37.5, 15.6,
-        "MODEL 2: MICRO-BiMAMBA4TS SSM",
+    _draw_minimal_box(
+        ax, 52.0, 3.0, 41.5, 14.5,
+        "Model 2: Micro-BiMamba4TS SSM",
         [
-            "1. Bidirectional Selective SSM (Fwd + Bwd)",
-            "2. Output: Skor Trap [p_bull_trap, p_bear_trap]",
-        ],
-    )
-
-    # Orthogonal stepped elbow connectors Group 1 -> Group 2
-    _draw_ortho_arrow(ax, [(26.75, 51.0), (26.75, 46.2), (29.25, 46.2), (29.25, 41.8)])
-    _draw_ortho_arrow(ax, [(73.25, 51.0), (73.25, 46.2), (70.75, 46.2), (70.75, 41.8)])
-
-    # Group 3: Dual-Brain Gate & Output Evaluation
-    _draw_paper_block(
-        ax, 16.0, 4.4, 68.0, 13.0,
-        "DUAL-BRAIN GATE & EVALUASI OUTPUT",
-        [
-            "1. Confidence Threshold (MOMENT >= 0.32) + Mamba Trap Veto Gate",
-            "2. Evaluasi PWF-CV OOS, Monte Carlo 1,000x & Risk Gate Eksekusi MT5",
+            "• Menerima tensor (15, 64) & label trap",
+            "• Masuk tahap training (detail di Bab 2)",
         ],
     )
 
-    # Orthogonal stepped elbow merge Group 2 -> Group 3
-    _draw_ortho_arrow(ax, [(29.25, 26.2), (29.25, 21.8), (38.0, 21.8), (38.0, 17.4)])
-    _draw_ortho_arrow(ax, [(70.75, 26.2), (70.75, 21.8), (62.0, 21.8), (62.0, 17.4)])
-
-    plt.tight_layout(pad=0.15)
+    plt.tight_layout(pad=0.2)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=240, bbox_inches="tight", facecolor="#FFFFFF")
     plt.close(fig)

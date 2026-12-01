@@ -144,9 +144,9 @@ Seluruh data bersih, fitur, label target, diagram alur data, dan tiga grafik emp
 
 > **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, diubah dari harga dolar mentah menjadi **15 fitur teknikal berskala tetap (*scale-free*)**, lalu diberi **dua label target** untuk dua model berbeda.
 
-Diagram di bawah merangkum **alur data end-to-end** dari bahan mentah hingga bercabang ke dua model (*Direction* vs *Trap Spotter*) sebelum disatukan di gerbang keputusan:
-1. **Tahap Bersama (*Shared Preprocessing*):** Data mentah dibersihkan tanpa menghapus baris dan diubah ke 15 fitur *scale-free*.
-2. **Tahap Bercabang (*Task-Specific Split & Labels*):** Setelah dipisah secara kronologis (**`PWF-CV`** anti-*leakage*), cabang kiri membuat label target arah **`Triple Barrier` (5 kelas)** untuk **`MOMENT + LoRA`**, sedangkan cabang kanan membuat label **`Directional Trap` (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**.
+Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.3** hingga siap masuk ke kedua model untuk tahap *training* *(detail arsitektur & training di Bab 2)*:
+1. **1.1 → 1.2 (Data & Preprocessing Bersama):** `99,000` bar M30 dibersihkan tanpa memutus urutan waktu lalu dinormalisasi ke `98,873 × 15 × 64` fitur teknikal *scale-free*.
+2. **1.3 → Dual Model (*Labeling & Input Training*):** Dataset displit bebas *leakage* (**`PWF-CV`**) lalu bercabang menjadi label **Triple Barrier (5 kelas)** untuk **`MOMENT-1-large + LoRA`** dan **Directional Trap (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**.
 
 <div align="center">
   <img src="assets/dataset_pipeline_flow.png" alt="FRAME Dataset & Dual-Brain Data Pipeline Architecture" width="780" />
