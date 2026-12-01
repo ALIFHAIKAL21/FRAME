@@ -236,7 +236,7 @@ Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu memboco
 Diagram arsitektur di bawah direproduksi langsung oleh [`scripts/generate_architecture_diagram.py`](scripts/generate_architecture_diagram.py):
 
 <div align="center">
-  <img src="assets/dual_brain_architecture.png" alt="Dual-Brain AI Architecture — MOMENT-1-large + LoRA and Micro-BiMamba4TS SSM" width="940" />
+  <img src="assets/dual_brain_architecture_v2.png" alt="Dual-Brain AI Architecture — MOMENT-1-large + LoRA and Micro-BiMamba4TS SSM" width="880" />
 </div>
 
 | Komponen | Model 1: `MOMENT-1-large + LoRA` | Model 2: `Micro-BiMamba4TS SSM` |
