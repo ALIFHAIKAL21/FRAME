@@ -460,82 +460,96 @@ def _draw_ortho_arrow(ax, pts: list, lw: float = 1.3) -> None:
 
 
 def plot_dataset_flow_diagram(out_path: pathlib.Path) -> None:
-    """Render minimalist B&W flowchart strictly aligned with README Subsections 1.1 -> 1.2 -> 1.3 -> Model Training."""
-    fig, ax = plt.subplots(figsize=(11.0, 10.6), dpi=240, facecolor="#FFFFFF")
+    """Render minimalist B&W flowchart strictly aligned with README Subsections 1.1 -> 1.2 -> 1.3 -> 1.4 -> Training."""
+    fig, ax = plt.subplots(figsize=(11.0, 12.6), dpi=240, facecolor="#FFFFFF")
     ax.set_facecolor("#FFFFFF")
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
+    ax.set_ylim(0, 118)
     ax.axis("off")
 
     # 1.1 Dataset & Distribusi Data
     _draw_minimal_box(
-        ax, 12.0, 81.5, 76.0, 15.0,
+        ax, 10.0, 101.0, 80.0, 14.2,
         "1.1 DATASET & DISTRIBUSI DATA",
         [
             "• Data historis MT5 XAU/USD M30: 99,000 bar (Mei 2018 – Okt 2026 UTC, 8.41 tahun)",
             "• Harga nominal bergeser ~5× (USD 1,160.07 → USD 5,598.03) & volatilitas right-skewed",
         ],
-        center_body=False,
     )
 
-    _draw_ortho_arrow(ax, [(50.0, 81.5), (50.0, 75.5)])
+    _draw_ortho_arrow(ax, [(50.0, 101.0), (50.0, 95.8)])
 
     # 1.2 Data Preprocessing, Cleaning & Normalisasi
     _draw_minimal_box(
-        ax, 8.0, 56.0, 84.0, 19.5,
+        ax, 8.0, 77.3, 84.0, 18.5,
         "1.2 DATA PREPROCESSING, CLEANING & NORMALISASI",
         [
             "• Zero-Deletion Cleaning: 4 bad tick (>5×ATR) di-clamp in-place, 4,213 rollover ditandai",
             "• Normalisasi Scale-Free (EMA-64 / ATR-64 & Vol Z-Score) + pangkas 127 bar warmup",
             "• Menghasilkan 98,873 bar murni teknikal berbentuk tensor sekuens (N, 15, 64)",
         ],
-        center_body=False,
     )
 
     # T-split from 1.2 -> 1.3 Dual Labeling
-    ax.plot([50.0, 50.0], [56.0, 51.8], color="#000000", lw=1.3, zorder=2)
-    _draw_ortho_arrow(ax, [(50.0, 51.8), (27.25, 51.8), (27.25, 44.5)])
-    _draw_ortho_arrow(ax, [(50.0, 51.8), (72.75, 51.8), (72.75, 44.5)])
+    ax.plot([50.0, 50.0], [77.3, 73.6], color="#000000", lw=1.3, zorder=2)
+    _draw_ortho_arrow(ax, [(50.0, 73.6), (27.25, 73.6), (27.25, 67.3)])
+    _draw_ortho_arrow(ax, [(50.0, 73.6), (72.75, 73.6), (72.75, 67.3)])
 
     # Subtle dashed frame strictly for 1.3 Dataset Labeling
     ax.add_patch(
         patches.FancyBboxPatch(
-            (4.0, 23.0), 92.0, 25.0,
+            (4.0, 47.6), 92.0, 23.0,
             boxstyle="round,pad=0,rounding_size=0.8",
             facecolor="none", edgecolor="#000000", linewidth=1.0, linestyle="--", zorder=1,
         )
     )
     ax.text(
-        50.0, 48.0, "1.3 DATASET LABELING",
+        50.0, 70.6, "1.3 DATASET LABELING",
         ha="center", va="center", fontsize=10.2, fontweight="bold", color="#000000",
         fontfamily="sans-serif", bbox=dict(facecolor="#FFFFFF", edgecolor="none", pad=3.0), zorder=4,
     )
 
     _draw_minimal_box(
-        ax, 6.5, 25.0, 41.5, 19.5,
+        ax, 6.5, 49.5, 41.5, 17.8,
         "Label Model 1: Triple Barrier",
         [
             "• Horizon K=16 bar (8 jam), Net-of-Cost",
             "• 5 Kelas: HOLD 40.10%, BUY/SELL 1R-2R",
-            "• Split PWF-CV (Purge 16 + Embargo 48)",
+            "• Dataset disimpan asli (tanpa duplikasi)",
         ],
     )
     _draw_minimal_box(
-        ax, 52.0, 25.0, 41.5, 19.5,
+        ax, 52.0, 49.5, 41.5, 17.8,
         "Label Model 2: Directional Trap",
         [
             "• Horizon H=2 bar (1 jam), Bobot ATR",
             "• Bull Trap 5.58%, Bear Trap 5.51%",
-            "• Split PWF-CV (Purge 16 + Embargo 48)",
+            "• Normal / Tanpa Trap (88.90%)",
         ],
     )
 
-    # Straight down into both models (Training stage - detailed in Bab 2)
-    _draw_ortho_arrow(ax, [(27.25, 25.0), (27.25, 17.5)])
-    _draw_ortho_arrow(ax, [(72.75, 25.0), (72.75, 17.5)])
+    # Merge arrows straight down into 1.4 Data Splitting (shared across both models)
+    _draw_ortho_arrow(ax, [(27.25, 49.5), (27.25, 42.6)])
+    _draw_ortho_arrow(ax, [(72.75, 49.5), (72.75, 42.6)])
+
+    # 1.4 Data Splitting (PWF-CV: Train / Val / Test)
+    _draw_minimal_box(
+        ax, 8.0, 24.0, 84.0, 18.6,
+        "1.4 DATA SPLITTING: PWF-CV (BERLAKU UNTUK KEDUA MODEL)",
+        [
+            "• Kronologis tanpa shuffle: Expanding Walk-Forward CV (Fold 1–4, 2018 → 2026)",
+            "• Zona Buang 64 Bar (Purge 16 + Embargo 48) di antara Train & Validation/OOS Test",
+            "• Fold 4 (Final): Train 2018–2025 (90,192 bar) → Gap 64 → Val/Test 2026 (8,617 bar)",
+        ],
+    )
+
+    # T-split straight to both models (Training stage - detailed in Bab 2)
+    ax.plot([50.0, 50.0], [24.0, 20.3], color="#000000", lw=1.3, zorder=2)
+    _draw_ortho_arrow(ax, [(50.0, 20.3), (27.25, 20.3), (27.25, 16.0)])
+    _draw_ortho_arrow(ax, [(50.0, 20.3), (72.75, 20.3), (72.75, 16.0)])
 
     _draw_minimal_box(
-        ax, 6.5, 3.0, 41.5, 14.5,
+        ax, 6.5, 2.5, 41.5, 13.5,
         "Model 1: MOMENT-1-large + LoRA",
         [
             "• Menerima tensor (15, 64) & label 5 kelas",
@@ -543,7 +557,7 @@ def plot_dataset_flow_diagram(out_path: pathlib.Path) -> None:
         ],
     )
     _draw_minimal_box(
-        ax, 52.0, 3.0, 41.5, 14.5,
+        ax, 52.0, 2.5, 41.5, 13.5,
         "Model 2: Micro-BiMamba4TS SSM",
         [
             "• Menerima tensor (15, 64) & label trap",
@@ -554,6 +568,88 @@ def plot_dataset_flow_diagram(out_path: pathlib.Path) -> None:
     plt.tight_layout(pad=0.2)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=240, bbox_inches="tight", facecolor="#FFFFFF")
+    plt.close(fig)
+
+
+def plot_pwf_cv_splitting(df_labeled: pd.DataFrame, out_path: pathlib.Path) -> None:
+    """Render ultra-simple PWF-CV (Purged Walk-Forward CV) chronological timeline chart across Folds 1-4."""
+    yrs = pd.to_datetime(df_labeled["timestamp_utc"], utc=True).dt.year
+    total_n = len(df_labeled)
+    PURGE, EMBARGO = 16, 48
+
+    fig, ax = plt.subplots(figsize=(12.2, 5.4), dpi=220, facecolor="#F8FAFC")
+    _style_ax(ax)
+
+    folds_data = []
+    for fold_num, test_yr in enumerate([2023, 2024, 2025, 2026], start=1):
+        test_idx = df_labeled.index[yrs == test_yr]
+        split_pos = int(test_idx[0])
+        train_end = split_pos - PURGE
+        test_start = split_pos + EMBARGO
+        test_end = int(test_idx[-1]) + 1
+        folds_data.append((fold_num, test_yr, train_end, test_start, test_end))
+
+    # Visual gap width widened slightly on bar plot purely for legibility while labeling exact 64 bars
+    vis_gap = 1550.0
+    y_positions = [3, 2, 1, 0]  # Fold 1 at top -> Fold 4 at bottom
+
+    for yp, (fnum, tyr, tr_end, te_start, te_end) in zip(y_positions, folds_data):
+        tr_w = max(tr_end - vis_gap * 0.5, 0)
+        gap_x0 = tr_w
+        te_x0 = tr_w + vis_gap
+        te_w = (te_end - te_start)
+
+        # Future unused region background guide
+        if te_end < total_n:
+            ax.barh(yp, total_n - (te_x0 + te_w), left=te_x0 + te_w, height=0.56,
+                    color="#F1F5F9", edgecolor="#CBD5E1", linewidth=0.8, hatch="///", zorder=2)
+
+        # Train block
+        ax.barh(yp, tr_w, left=0, height=0.56, color=NAVY, alpha=0.92, zorder=3)
+        ax.text(tr_w / 2.0, yp, f"TRAIN  (2018–{tyr - 1}  |  {tr_end:,} bar)",
+                ha="center", va="center", color="#FFFFFF", fontsize=9.5, fontweight="bold", zorder=5)
+
+        # Purge + Embargo Buffer block
+        ax.barh(yp, vis_gap, left=gap_x0, height=0.56, color=RED, alpha=0.92, zorder=4)
+
+        # Val / OOS Test block
+        col_te = EMERALD if fnum == 4 else TEAL
+        ax.barh(yp, te_w, left=te_x0, height=0.56, color=col_te, alpha=0.92, zorder=3)
+        te_lbl = f"VAL/TEST\n{tyr}\n({te_end - te_start:,})" if fnum == 4 else f"VAL/TEST {tyr}\n({te_end - te_start:,})"
+        ax.text(te_x0 + te_w / 2.0, yp, te_lbl,
+                ha="center", va="center", color="#FFFFFF", fontsize=8.4 if fnum == 4 else 8.8, fontweight="bold", zorder=5)
+
+    # Year boundary ticks
+    year_ticks = []
+    year_labels = []
+    for y in range(2018, 2027):
+        idx = df_labeled.index[yrs == y]
+        if len(idx) > 0:
+            year_ticks.append(int(idx[0]))
+            year_labels.append(str(y))
+
+    ax.set_yticks(y_positions)
+    ax.set_yticklabels([f"Fold {i}\n(Uji {y})" if i < 4 else f"Fold 4 ★\n(Final {y})" for i, y in zip(range(1, 5), [2023, 2024, 2025, 2026])],
+                       fontsize=9.8, fontweight="bold", color=SLATE)
+    ax.set_xticks(year_ticks)
+    ax.set_xticklabels(year_labels, fontsize=9.8, fontweight="bold", color=SLATE)
+    ax.set_xlim(0, total_n + 2200)
+    ax.set_ylim(-0.65, 3.85)
+    ax.set_xlabel("Garis Waktu Kronologis Dataset M30 (2018 – 2026, Total 98,873 Bar — Tanpa Shuffle)", fontsize=10.0, color=MUTED)
+
+    legend_handles = [
+        patches.Patch(facecolor=NAVY, label="TRAIN (Data Masa Lalu — Expanding Window)"),
+        patches.Patch(facecolor=RED, label="BUFFER 64 Bar / 32 Jam (Purge 16 + Embargo 48 — Dibuang; lebar diperjelas visual)"),
+        patches.Patch(facecolor=EMERALD, label="VALIDATION & OOS TEST (Evaluasi Tahun Baru — Berlaku Sama untuk MOMENT & BiMamba)"),
+        patches.Patch(facecolor="#F1F5F9", edgecolor="#CBD5E1", hatch="///", label="Masa Depan (Tidak Disentuh Saat Fold Tersebut)"),
+    ]
+    ax.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=2,
+              frameon=True, facecolor="#FFFFFF", edgecolor=GRID, fontsize=8.8)
+
+    fig.suptitle("Protokol Split PWF-CV — Anti-Leakage Kronologis untuk Kedua Model", fontsize=14.2, fontweight="bold", color=NAVY, y=1.02)
+    plt.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="#F8FAFC")
     plt.close(fig)
 
 
@@ -680,11 +776,12 @@ def run_pipeline(charts_only: bool = False, save_outputs: bool = True) -> None:
                     },
                 }, f, indent=2, default=str)
 
-        print("\n[5/5] Generating academic pipeline flow diagram + 3 empirical ML research charts...")
-        plot_dataset_flow_diagram(ASSETS_DIR / "dataset_flowchart.png")
+        print("\n[5/5] Generating flowchart + 4 empirical ML research charts...")
+        plot_dataset_flow_diagram(ASSETS_DIR / "dataset_flowchart_1_4.png")
         plot_dataset_distribution(df_clean, df_labeled, ASSETS_DIR / "dataset_distribution.png")
         plot_preprocessing_stationarity(df_labeled, dq_report, val_report, warmup_removed, ASSETS_DIR / "preprocessing_stationarity.png")
         plot_labeling_distribution(df_labeled, focal_info, bull_trap, bear_trap, ASSETS_DIR / "dataset_labeling_distribution.png")
+        plot_pwf_cv_splitting(df_labeled, ASSETS_DIR / "pwf_cv_splitting.png")
         print(f"      Charts saved to: {ASSETS_DIR}")
     else:
         print("\n[DRY-RUN] --no-save active: skipped writing Parquet, JSON reports, and PNG charts.")

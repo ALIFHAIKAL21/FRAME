@@ -33,7 +33,7 @@
 ### Navigasi Cepat
 - **Gambaran & Tampilan:** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output) · [Tampilan Aplikasi](#tampilan-aplikasi-desktop-cockpit)
 - **Panduan Pakai:** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
-- **Riset Machine Learning (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling)
+- **Riset Machine Learning (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
 
 ---
 
@@ -138,18 +138,18 @@ Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\S
 
 # BAGIAN II — DOKUMENTASI MACHINE LEARNING
 
-Seluruh data bersih, fitur, label target, diagram alur data, dan tiga grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
+Seluruh data bersih, fitur, label target, diagram alur data, dan empat grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
 
 ## 1. DATASET
 
-> **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, diubah dari harga dolar mentah menjadi **15 fitur teknikal berskala tetap (*scale-free*)**, lalu diberi **dua label target** untuk dua model berbeda.
+> **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, dinormalisasi menjadi **15 fitur teknikal *scale-free***, dilabeli untuk **2 model**, lalu dipecah secara kronologis dengan **`PWF-CV`** agar uji bebas kebocoran masa depan.
 
-Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.3** hingga siap masuk ke kedua model untuk tahap *training* *(detail arsitektur & training di Bab 2)*:
-1. **1.1 → 1.2 (Data & Preprocessing Bersama):** `99,000` bar M30 dibersihkan tanpa memutus urutan waktu lalu dinormalisasi ke `98,873 × 15 × 64` fitur teknikal *scale-free*.
-2. **1.3 → Dual Model (*Labeling & Input Training*):** Dataset displit bebas *leakage* (**`PWF-CV`**) lalu bercabang menjadi label **Triple Barrier (5 kelas)** untuk **`MOMENT-1-large + LoRA`** dan **Directional Trap (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**.
+Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.4** tepat sebelum masuk ke tahap *training* kedua model *(detail arsitektur & training di Bab 2)*:
+1. **1.1 → 1.2 (Data & Preprocessing Bersama):** `99,000` bar M30 dibersihkan *in-place* lalu dinormalisasi ke tensor `(N, 15, 64)` *scale-free*.
+2. **1.3 → 1.4 (Dual Labeling & Split PWF-CV):** Data bercabang ke label **Triple Barrier (5 kelas)** untuk **`MOMENT-1-large + LoRA`** dan **Directional Trap (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**, lalu dipecah kronologis (`PWF-CV`, buffer `64` bar) menuju *training*.
 
 <div align="center">
-  <img src="assets/dataset_flowchart.png" alt="FRAME Dataset Flow (1.1 -> 1.2 -> 1.3 -> Dual Model Training)" width="780" />
+  <img src="assets/dataset_flowchart_1_4.png" alt="FRAME Dataset Flow (1.1 -> 1.2 -> 1.3 -> 1.4 -> Dual Model Training)" width="780" />
 </div>
 
 ---
@@ -203,4 +203,25 @@ Karena dua model menjalankan tugas berbeda, target label dibuat terpisah di data
   <img src="assets/dataset_labeling_distribution.png" alt="Target Labeling Distributions — Triple Barrier 5-Class vs Trap Labels & Yearly Stability" width="920" />
 </div>
 
-> **Pembagian Uji Anti-Leakage (`PWF-CV`):** Untuk memisahkan data latih dan data uji tanpa kebocoran masa depan akibat horizon label 16-bar, dataset dipisah secara kronologis dengan **zona buang `64 bar` (`Purge 16 + Embargo 48`)**.
+---
+
+### 1.4 Data Splitting: Train, Validation, dan Test (PWF-CV)
+
+Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu membocorkan pola masa depan ke data latih. Kedua model (`MOMENT-1-large + LoRA` dan `Micro-BiMamba4TS SSM`) memakai skema pembagian waktu yang sama persis: **Purged Walk-Forward Cross-Validation (`PWF-CV`)** pada `98,873` bar valid:
+
+1. **Train (*Masa Lalu — Expanding*):** Model belajar dari tahun-tahun sebelumnya secara bertahap (`2018–2022` hingga `2018–2025`).
+2. **Zona Buang `64 Bar` (`32 Jam` Anti-Leakage):** Tepat di perbatasan *Train* dan *Val/Test*, `64` bar dihapus dari training (`Purge 16 bar` penutup label Triple Barrier + `Embargo 48 bar` pemutus ekor fitur/volatilitas EMA-64 & ATR-64).
+3. **Validation & Test (*Masa Depan — Out-of-Sample*):** Model diuji pada **1 tahun penuh masa depan yang belum pernah dilihat** (`2023 → 2024 → 2025 → 2026`).
+
+> **Catatan *Train / Val / Test* (Transparansi Riset):** Dalam tiap *fold* `PWF-CV`, blok tahun masa depan yang tidak terlihat (*out-of-sample*) sekaligus berfungsi sebagai `val_loader` untuk *early stopping* & pemilihan *checkpoint* terbaik (`Fold 1–4`), sementara konsistensi lintas rezim diuji bertahap sepanjang `2023–2026`. Pemisahan ketat 3-arah (*Train / Val / Sealed Holdout*) di dalam tiap *fold* menjadi penyempurnaan tahap lanjutan sebelum *live deployment*.
+
+<div align="center">
+  <img src="assets/pwf_cv_splitting.png" alt="PWF-CV Chronological Data Splitting — Expanding Train, 64-Bar Buffer, OOS Val/Test" width="900" />
+</div>
+
+| Fold (`PWF-CV`) | Data Latih (`Train`, Expanding) | Zona Buang (`Purge + Embargo`) | Validasi / Uji Masa Depan (`Val / OOS Test`) |
+| :--- | :--- | :--- | :--- |
+| **Fold 1** | **`54,756`** bar (`2018–2022`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,733`** bar (`2023`) |
+| **Fold 2** | **`66,537`** bar (`2018–2023`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,823`** bar (`2024`) |
+| **Fold 3** | **`78,408`** bar (`2018–2024`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,736`** bar (`2025`) |
+| **Fold 4 *(Final)*** | **`90,192`** bar (`2018–2025`) | **`64`** bar (`16 + 48`, `32 jam`) | **`8,617`** bar (`2026` s/d Mei) |
