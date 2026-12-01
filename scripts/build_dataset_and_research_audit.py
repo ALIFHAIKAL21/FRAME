@@ -681,7 +681,7 @@ def run_pipeline(charts_only: bool = False, save_outputs: bool = True) -> None:
                 }, f, indent=2, default=str)
 
         print("\n[5/5] Generating academic pipeline flow diagram + 3 empirical ML research charts...")
-        plot_dataset_flow_diagram(ASSETS_DIR / "dataset_pipeline_flow.png")
+        plot_dataset_flow_diagram(ASSETS_DIR / "dataset_flowchart.png")
         plot_dataset_distribution(df_clean, df_labeled, ASSETS_DIR / "dataset_distribution.png")
         plot_preprocessing_stationarity(df_labeled, dq_report, val_report, warmup_removed, ASSETS_DIR / "preprocessing_stationarity.png")
         plot_labeling_distribution(df_labeled, focal_info, bull_trap, bear_trap, ASSETS_DIR / "dataset_labeling_distribution.png")

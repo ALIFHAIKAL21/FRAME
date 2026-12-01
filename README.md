@@ -149,7 +149,7 @@ Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.3** hingga
 2. **1.3 → Dual Model (*Labeling & Input Training*):** Dataset displit bebas *leakage* (**`PWF-CV`**) lalu bercabang menjadi label **Triple Barrier (5 kelas)** untuk **`MOMENT-1-large + LoRA`** dan **Directional Trap (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**.
 
 <div align="center">
-  <img src="assets/dataset_pipeline_flow.png" alt="FRAME Dataset & Dual-Brain Data Pipeline Architecture" width="780" />
+  <img src="assets/dataset_flowchart.png" alt="FRAME Dataset Flow (1.1 -> 1.2 -> 1.3 -> Dual Model Training)" width="780" />
 </div>
 
 ---
