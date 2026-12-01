@@ -35,6 +35,7 @@
 - **Panduan Pakai:** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
 - **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
 - **Riset Machine Learning — AI (Bagian II):** [2. Arsitektur & Algoritma AI](#2-arsitektur-dan-algoritma-ai) · [2.1 MOMENT + LoRA](#21-model-1-moment-1-large-dan-lora-penentu-arah) · [2.2 Micro-BiMamba4TS](#22-model-2-micro-bimamba4ts-ssm-pendeteksi-jebakan) · [2.3 Loss & Training](#23-fungsi-loss-dan-algoritma-training) · [2.4 Consensus Gate](#24-algoritma-konsensus-dual-brain-fusion-gate)
+- **Riset Machine Learning — Training (Bagian II):** [3. Pelatihan Model AI](#3-pelatihan-model-ai) · [3.1 Proses Training](#31-proses-training-kedua-model) · [3.2 Hasil & Checkpoint Score](#32-hasil-training-dan-skor-checkpoint)
 
 ---
 
@@ -231,7 +232,7 @@ Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu memboco
 
 ## 2. ARSITEKTUR DAN ALGORITMA AI
 
-> **Inti Cepat:** Sistem memakai **arsitektur *Dual-Brain*** — **dua model AI berbeda cara kerja** membaca data yang sama (**`15` fitur × `64` candle M30**). **`MOMENT-1-large`** bertindak sebagai **analis tren besar** (`BUY / SELL / HOLD`), **`Micro-BiMamba4TS`** bertindak sebagai **detektor jebakan arah** (*Bull/Bear Trap*), lalu keduanya disaring **Gerbang Konsensus** sebelum menjadi sinyal akhir. *(Hasil evaluasi training & performa trading dibahas pada bab berikutnya.)*
+> **Inti Cepat:** Sistem memakai **arsitektur *Dual-Brain*** — **dua model AI berbeda cara kerja** membaca data yang sama (**`15` fitur × `64` candle M30**). **`MOMENT-1-large`** bertindak sebagai **analis tren besar** (`BUY / SELL / HOLD`), **`Micro-BiMamba4TS`** bertindak sebagai **detektor jebakan arah** (*Bull/Bear Trap*), lalu keduanya disaring **Gerbang Konsensus** sebelum menjadi sinyal akhir. *(Proses training & skor checkpoint kedua model dibahas di Bab 3; evaluasi backtest trading di bab selanjutnya.)*
 
 Diagram arsitektur di bawah direproduksi langsung oleh [`scripts/generate_architecture_diagram.py`](scripts/generate_architecture_diagram.py):
 
@@ -293,4 +294,36 @@ Pada tahap inferensi ([`_infer_signal`](src/frame/live/agent.py#L977-L1016) & [`
 | :--- | :--- | :--- |
 | **1. Saringan Keyakinan `MOMENT`** | Hitung keyakinan kelas aktif tertinggi `conf = max(P(BUY_1R..SELL_2R))` dan margin `conf − P(HOLD)`. Wajib lolos **`conf ≥ 0.32`** (`TAU_BASE`) dan **`margin ≥ 0.01`**. | Jika gagal → **`HOLD`** *(keyakinan belum cukup jauh dari netral)* |
 | **2. Gerbang Veto `Micro-BiMamba4TS`** | Jika `MOMENT` memilih **`BUY`**, cek `P(Bull Trap) ≥ 0.35` *(atau `0.42` di profil fold sebelumnya)*.<br>Jika `MOMENT` memilih **`SELL`**, cek `P(Bear Trap) ≥ 0.35`. | Jika melewati ambang bahaya → **DIBLOKIR (`HOLD: BULL/BEAR TRAP`)** |
-| **3. Sinyal Konsensus Bersih** | Lolos keyakinan `MOMENT` **dan** aman dari veto jebakan `Mamba`. | Keluarkan **`BUY`** atau **`SELL`** *(masuk ke Risiko & Evaluasi di Bab 3)* |
+| **3. Sinyal Konsensus Bersih** | Lolos keyakinan `MOMENT` **dan** aman dari veto jebakan `Mamba`. | Keluarkan **`BUY`** atau **`SELL`** *(dilatih di Bab 3; diuji di Manajemen Risiko & Evaluasi)* |
+
+---
+
+## 3. PELATIHAN MODEL AI
+
+> **Inti Cepat:** Kedua model dilatih secara kronologis pada **`90,192` bar (`2018–2025`, Fold 4 `PWF-CV`)** dengan pemisahan zona buang `64` bar, lalu dievaluasi pada data **`2026`** yang belum pernah dilihat. **`MOMENT`** mencapai skor terbaik di **Epoch `7`** (`Composite Score 0.3097`), sedangkan **`Micro-BiMamba4TS`** konvergen cepat di **Epoch `4`** (`Val Loss 0.02475`, **`AUC > 0.80`** mendeteksi jebakan) dan dipaketkan menjadi checkpoint ringan total **`13.80 MB`**.
+
+### 3.1 Proses Training Kedua Model
+
+| Tahap Training | Model 1 (`MOMENT-1-large + LoRA`) | Model 2 (`Micro-BiMamba4TS SSM`) |
+| :--- | :--- | :--- |
+| **Skema Data (`Fold 4`)** | Train `2018–2025` (`90,192` bar) → Gap `64` bar → Validasi `2026` (`8,602` *window* terpakai). | Train `2018–2025` → Gap `64` bar → Evaluasi `2026` (`8,663` bar valid dengan label trap `H=2`). |
+| **Setup Optimasi** | `AdamW` (`lr = 5e-5`, `weight_decay = 0.01`, *grad clip* `1.0`), **`AMP FP16`**, *effective batch* `128` (`64 × 2`), `Warmup + Cosine Annealing` (maks `50` epoch, *patience* `7`, [`trainer.py`](src/models/trainer.py)). | Dilatih terpisah pada 15 fitur yang sama (`d_model=128`, `d_state=16`, `2` layer) untuk target biner independen `[Bull Trap, Bear Trap]` dengan bobot sampel `clip(ATR14/15, 0.5, 2.5)`. |
+| **Kriteria Pemilihan Checkpoint** | **`Composite Score`** = `0.4·Signal Prec + 0.4·DirAcc + 0.2·Macro F1` *(syarat `≥ 500` sinyal aktif agar tidak pasif menebak `HOLD`)*. | **`Validation Loss`** terendah *(konvergen di **Epoch `4`**)*. |
+| **Packing Produksi ([`pack_vps_light.py`](scripts/pack_vps_light.py))** | Backup penuh **`1,339.73 MB`** diringkas menjadi **`12.60 MB`** ([`moment_fold4.pt`](checkpoints/pwf_cv_2018/moment_fold4.pt), `199` tensor LoRA+Head saja — hemat **`99.06%`**). | Tersimpan utuh hanya **`1.20 MB`** ([`mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt), `310,210` parameter) — siap jalan di CPU VPS maupun lokal. |
+
+*(Catatan transparansi: skrip training terpisah untuk Mamba tidak ikut diarsipkan di folder `scripts/`, sedangkan konfigurasi arsitektur, epoch terbaik, nilai loss, dan seluruh bobot finalnya terekam lengkap di [`mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt).)*
+
+---
+
+### 3.2 Hasil Training dan Skor Checkpoint
+
+Grafik perbandingan evolusi checkpoint dan skor validasi kedua model di bawah direproduksi langsung dari file checkpoint, laporan JSON, serta prediksi aktual `2026` oleh [`scripts/generate_training_results_chart.py`](scripts/generate_training_results_chart.py):
+
+<div align="center">
+  <img src="assets/training_checkpoint_scores.png" alt="Training Results and Checkpoint Scores — MOMENT Fold 4 and Micro-BiMamba4TS OOS 2026" width="920" />
+</div>
+
+| Checkpoint Produksi | Epoch & Loss | Skor Utama Model | Makna Praktis (Tanpa Optimisme Semu) |
+| :--- | :--- | :--- | :--- |
+| **[`moment_fold4.pt`](checkpoints/pwf_cv_2018/moment_fold4.pt)** (`MOMENT`) | **Epoch `7`** · Val Loss **`1.1179`** | • **Composite Score:** **`0.30974`** *(naik dari `0.2845` versi standalone & `0.2928` 15ch sebelumnya)*<br>• **Macro F1 / Acc / DirAcc:** **`0.2573`** / `27.18%` / `41.20%`<br>• **Per-Class F1:** `SELL_2R` **`0.354`**, `BUY_2R` **`0.308`**, `HOLD` `0.278`, `SELL_1R` `0.188`, `BUY_1R` `0.160` | Skor akurasi mentah `5` kelas (~`27%`) memang ketat di pasar emas ber-*noise*, tetapi *recall* tertinggi muncul pada target ekspansi **`BUY_2R` (`52.2%`)** & **`SELL_2R` (`51.2%`)** — karena itu wajib disaring `Confidence Gate` & veto `Mamba`. |
+| **[`mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt)** (`BiMamba4TS`) | **Epoch `4`** · Val Loss **`0.02475`** | • **ROC-AUC `2026` OOS:** **`0.8064`** (*Bull Trap*) & **`0.8207`** (*Bear Trap*)<br>• **Skor Rata-Rata Trap vs Normal:** **`0.353`** vs `0.182` (*Bull*) · **`0.345`** vs `0.177` (*Bear*) | Dengan hanya `310K` parameter, model memisahkan candle pancingan hampir **`~1.95×`** lebih tinggi daripada bar normal, tepat berada di sekitar ambang veto **`0.35`**. |
