@@ -27,6 +27,7 @@ from typing import Dict, Tuple
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -400,6 +401,172 @@ def plot_labeling_distribution(
     plt.close(fig)
 
 
+def _draw_paper_block(
+    ax,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    title: str,
+    lines: list,
+    header_h: float = 4.2,
+    center_body: bool = False,
+) -> None:
+    """Draw a sharp-cornered academic flowchart block with solid dark Navy header bar."""
+    outer = patches.FancyBboxPatch(
+        (x, y), w, h,
+        boxstyle="round,pad=0,rounding_size=0.8",
+        facecolor="#FFFFFF", edgecolor="#0F172A", linewidth=1.35, zorder=3,
+    )
+    ax.add_patch(outer)
+
+    header = patches.Rectangle((x, y + h - header_h), w, header_h, facecolor="#17365D", edgecolor="none", zorder=4)
+    ax.add_patch(header)
+    header.set_clip_path(outer)
+
+    # Re-stroke crisp outer border over clipped header
+    border = patches.FancyBboxPatch(
+        (x, y), w, h,
+        boxstyle="round,pad=0,rounding_size=0.8",
+        facecolor="none", edgecolor="#0F172A", linewidth=1.35, zorder=5,
+    )
+    ax.add_patch(border)
+
+    ax.text(
+        x + w / 2.0, y + h - header_h / 2.0, title,
+        ha="center", va="center", fontsize=10.2, fontweight="bold",
+        color="#FFFFFF", fontfamily="serif", zorder=6,
+    )
+
+    body_text = "\n".join(lines)
+    body_cy = y + (h - header_h) / 2.0
+    if center_body:
+        ax.text(
+            x + w / 2.0, body_cy, body_text,
+            ha="center", va="center", fontsize=9.5, color="#0F172A",
+            fontfamily="serif", linespacing=1.55, zorder=6,
+        )
+    else:
+        ax.text(
+            x + 1.8, body_cy, body_text,
+            ha="left", va="center", fontsize=9.3, color="#0F172A",
+            fontfamily="serif", linespacing=1.55, zorder=6,
+        )
+
+
+def _draw_ortho_arrow(ax, pts: list, lw: float = 1.2) -> None:
+    """Draw strictly horizontal/vertical 90-degree stepped orthogonal connector ending with an arrowhead."""
+    if len(pts) >= 3:
+        xs = [p[0] for p in pts[:-1]]
+        ys = [p[1] for p in pts[:-1]]
+        ax.plot(xs, ys, color="#0F172A", linewidth=lw, solid_joinstyle="miter", zorder=2)
+    arr = patches.FancyArrowPatch(
+        pts[-2], pts[-1],
+        arrowstyle="-|>,head_length=5.5,head_width=3.5",
+        color="#0F172A", linewidth=lw, shrinkA=0, shrinkB=0, zorder=5,
+    )
+    ax.add_patch(arr)
+
+
+def plot_dataset_flow_diagram(out_path: pathlib.Path) -> None:
+    """Render minimalist academic orthogonal block diagram summarizing dataset -> dual-model data flow."""
+    fig, ax = plt.subplots(figsize=(10.8, 10.6), dpi=240, facecolor="#FFFFFF")
+    ax.set_facecolor("#FFFFFF")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    ax.axis("off")
+
+    # Dashed phase groups matching standard paper schematic aesthetic
+    for gx, gy, gw, gh in (
+        (3.0, 48.5, 94.0, 49.0),
+        (7.5, 24.0, 85.0, 20.0),
+        (13.0, 2.5, 74.0, 17.0),
+    ):
+        ax.add_patch(
+            patches.FancyBboxPatch(
+                (gx, gy), gw, gh,
+                boxstyle="round,pad=0,rounding_size=1.2",
+                facecolor="none", edgecolor="#1E293B", linewidth=0.95, linestyle="--", zorder=1,
+            )
+        )
+
+    # Group 1: Dataset -> Dual Target Preparation
+    _draw_paper_block(
+        ax, 23.0, 79.0, 54.0, 16.2,
+        "RAW DATASET & PREPROCESSING",
+        [
+            "99,000 Bar XAU/USD M30 (2018–2026 UTC)",
+            "In-Place Cleaning (4 Bad Tick Clamp, 4,213 Rollover Flag)",
+            "15 Fitur Scale-Free (EMA-64/ATR-64) → 98,873 Bar Valid",
+        ],
+        center_body=True,
+    )
+    _draw_paper_block(
+        ax, 5.5, 51.0, 42.5, 20.5,
+        "PREPARASI MODEL 1: DIRECTION",
+        [
+            "1. Split PWF-CV (Purge 16 + Embargo 48 Bar)",
+            "2. Triple Barrier K=16 (5 Kelas Net-of-Cost)",
+            "3. Tensor (N, 15, 64) + On-the-Fly Jitter/Mask",
+        ],
+    )
+    _draw_paper_block(
+        ax, 52.0, 51.0, 42.5, 20.5,
+        "PREPARASI MODEL 2: TRAP SPOTTER",
+        [
+            "1. Split PWF-CV (Purge 16 + Embargo 48 Bar)",
+            "2. Directional Trap Label H=2 (Bull/Bear Trap)",
+            "3. Tensor (N, 15, 64) Tanpa Augmentasi Input",
+        ],
+    )
+
+    # T-split from Top block into the two Preparation blocks
+    ax.plot([50.0, 50.0], [79.0, 75.5], color="#0F172A", lw=1.2, zorder=2)
+    _draw_ortho_arrow(ax, [(50.0, 75.5), (26.75, 75.5), (26.75, 71.5)])
+    _draw_ortho_arrow(ax, [(50.0, 75.5), (73.25, 75.5), (73.25, 71.5)])
+
+    # Group 2: Parallel Model Streams
+    _draw_paper_block(
+        ax, 10.5, 26.2, 37.5, 15.6,
+        "MODEL 1: MOMENT-1-LARGE + LoRA",
+        [
+            "1. Backbone T5 Beku + LoRA (r=16)",
+            "2. Output: 5 Kelas Aksi (HOLD, BUY/SELL 1R-2R)",
+        ],
+    )
+    _draw_paper_block(
+        ax, 52.0, 26.2, 37.5, 15.6,
+        "MODEL 2: MICRO-BiMAMBA4TS SSM",
+        [
+            "1. Bidirectional Selective SSM (Fwd + Bwd)",
+            "2. Output: Skor Trap [p_bull_trap, p_bear_trap]",
+        ],
+    )
+
+    # Orthogonal stepped elbow connectors Group 1 -> Group 2
+    _draw_ortho_arrow(ax, [(26.75, 51.0), (26.75, 46.2), (29.25, 46.2), (29.25, 41.8)])
+    _draw_ortho_arrow(ax, [(73.25, 51.0), (73.25, 46.2), (70.75, 46.2), (70.75, 41.8)])
+
+    # Group 3: Dual-Brain Gate & Output Evaluation
+    _draw_paper_block(
+        ax, 16.0, 4.4, 68.0, 13.0,
+        "DUAL-BRAIN GATE & EVALUASI OUTPUT",
+        [
+            "1. Confidence Threshold (MOMENT >= 0.32) + Mamba Trap Veto Gate",
+            "2. Evaluasi PWF-CV OOS, Monte Carlo 1,000x & Risk Gate Eksekusi MT5",
+        ],
+    )
+
+    # Orthogonal stepped elbow merge Group 2 -> Group 3
+    _draw_ortho_arrow(ax, [(29.25, 26.2), (29.25, 21.8), (38.0, 21.8), (38.0, 17.4)])
+    _draw_ortho_arrow(ax, [(70.75, 26.2), (70.75, 21.8), (62.0, 21.8), (62.0, 17.4)])
+
+    plt.tight_layout(pad=0.15)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=240, bbox_inches="tight", facecolor="#FFFFFF")
+    plt.close(fig)
+
+
 def print_distribution_audit(
     df_clean: pd.DataFrame,
     df_labeled: pd.DataFrame,
@@ -523,7 +690,8 @@ def run_pipeline(charts_only: bool = False, save_outputs: bool = True) -> None:
                     },
                 }, f, indent=2, default=str)
 
-        print("\n[5/5] Generating 3 empirical ML research charts...")
+        print("\n[5/5] Generating academic pipeline flow diagram + 3 empirical ML research charts...")
+        plot_dataset_flow_diagram(ASSETS_DIR / "dataset_pipeline_flow.png")
         plot_dataset_distribution(df_clean, df_labeled, ASSETS_DIR / "dataset_distribution.png")
         plot_preprocessing_stationarity(df_labeled, dq_report, val_report, warmup_removed, ASSETS_DIR / "preprocessing_stationarity.png")
         plot_labeling_distribution(df_labeled, focal_info, bull_trap, bear_trap, ASSETS_DIR / "dataset_labeling_distribution.png")

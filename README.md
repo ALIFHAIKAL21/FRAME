@@ -138,11 +138,19 @@ Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\S
 
 # BAGIAN II — DOKUMENTASI MACHINE LEARNING
 
-Seluruh data bersih, fitur, label target, dan tiga grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
+Seluruh data bersih, fitur, label target, diagram alur data, dan tiga grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
 
 ## 1. DATASET
 
 > **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, diubah dari harga dolar mentah menjadi **15 fitur teknikal berskala tetap (*scale-free*)**, lalu diberi **dua label target** untuk dua model berbeda.
+
+Diagram di bawah merangkum **alur data end-to-end** dari bahan mentah hingga bercabang ke dua model (*Direction* vs *Trap Spotter*) sebelum disatukan di gerbang keputusan:
+1. **Tahap Bersama (*Shared Preprocessing*):** Data mentah dibersihkan tanpa menghapus baris dan diubah ke 15 fitur *scale-free*.
+2. **Tahap Bercabang (*Task-Specific Split & Labels*):** Setelah dipisah secara kronologis (**`PWF-CV`** anti-*leakage*), cabang kiri membuat label target arah **`Triple Barrier` (5 kelas)** untuk **`MOMENT + LoRA`**, sedangkan cabang kanan membuat label **`Directional Trap` (2 kelas)** untuk **`Micro-BiMamba4TS SSM`**.
+
+<div align="center">
+  <img src="assets/dataset_pipeline_flow.png" alt="FRAME Dataset & Dual-Brain Data Pipeline Architecture" width="780" />
+</div>
 
 ---
 
