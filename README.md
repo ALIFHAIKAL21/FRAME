@@ -23,7 +23,7 @@
 
 > [!WARNING]
 > **DISCLAIMER & CATATAN PENTING**
-> - **Status Masih Riset:** Proyek ini **belum lulus seluruh syarat produksi penuh** (lihat hasil audit di [Bab 6](#6-hasil-uji--3-syarat-kelulusan)).
+> - **Status Masih Riset:** Proyek ini **belum lulus seluruh syarat produksi penuh** *(evaluasi historis lihat [`reports/pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json))*.
 > - **Bukan Nasihat Keuangan:** Semua sinyal AI, kode, dan hasil backtest hanya untuk riset/edukasi, bukan rekomendasi investasi.
 > - **Wajib Coba di Akun Demo:** Trading emas berisiko tinggi dan hasil masa lalu tidak menjamin hasil masa depan. Selalu uji di **Akun Demo** terlebih dahulu.
 > - **Keamanan Pribadi:** Segera ganti PIN/password bawaan dan simpan data rahasia (API, Telegram, Database) hanya di file `.env` lokal Anda.
@@ -33,7 +33,7 @@
 ### Navigasi Cepat
 - **Gambaran & Tampilan:** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output) · [Tampilan Aplikasi](#tampilan-aplikasi-desktop-cockpit)
 - **Panduan Pakai:** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
-- **Cara Kerja AI & Hasil Uji:** [3. Pengolahan Data & Uji](#3-cara-menyiapkan-data--membagi-uji) · [4. Cara Kerja 2 Model AI](#4-cara-kerja-dua-model-ai) · [5. Cara Melatih Model](#5-cara-melatih-kedua-model) · [6. Hasil Uji & 3 Syarat Kelulusan](#6-hasil-uji--3-syarat-kelulusan) · [7. Alur Aplikasi ke Order MT5](#7-alur-aplikasi--aturan-order-ke-mt5)
+- **Riset Machine Learning (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling)
 
 ---
 
@@ -100,7 +100,7 @@ Untuk menyalakan aplikasi, Anda perlu menyiapkan Python di Windows. Jika ingin f
 
 ## 2. Cara Pakai Aplikasi (Desktop Cockpit)
 
-Aplikasi memiliki gerbang login pengaman ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) dan dua tab kerja utama. Alur visual penggunaannya tergambar lengkap pada [Flowchart di Bab 7](#7-alur-aplikasi--aturan-order-ke-mt5).
+Aplikasi memiliki gerbang login pengaman ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) dan dua tab kerja utama. Alur visual penggunaannya dapat dilihat pada [Flowchart Eksekusi MT5](assets/pipeline_eksekusi_mt5.png).
 
 ### 2.1 Login Aplikasi
 Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\Scripts\python.exe FRAME.py`), lalu masukkan akses berikut:
@@ -135,3 +135,64 @@ Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\S
 | Order ditolak (`MT5 dispatcher is not connected`) | Buka MT5 di Windows, pastikan sudah login broker, nyalakan **Algo Trading**, lalu klik ulang **`TEST MT5 CONNECTION`**. |
 
 ---
+
+# BAGIAN II — DOKUMENTASI MACHINE LEARNING
+
+Seluruh data bersih, fitur, label target, dan tiga grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
+
+## 1. DATASET
+
+> **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, diubah dari harga dolar mentah menjadi **15 fitur teknikal berskala tetap (*scale-free*)**, lalu diberi **dua label target** untuk dua model berbeda.
+
+---
+
+### 1.1 Dataset & Distribusi Data
+
+- **Sumber & Skala:** Data historis per 30 menit (M30) dari MetaTrader 5 ([`data/raw/xauusd_m30_raw.csv`](data/raw/xauusd_m30_raw.csv)): **99,000 candle** (`2018-05-07` s.d. `2026-10-02 UTC`, `2,172` hari aktif, median `46` bar/hari).
+- **Masalah Utama Data (*Covariate / Distribution Shift*):**
+  - *Sisi Machine Learning:* Distribusi input harga mentah bergeser ekstrem antar waktu (*non-stationary*).
+  - *Sisi Umum / Trading:* Harga emas naik hampir **5× lipat** (`$1,160.07` pada 2018 → puncak `$5,598.03` pada 2026), dengan sebaran gerak candle condong ke kanan (*right-skewed*: median range **`$2.92`**, rata-rata **`$4.89`**). Jika angka dolar mentah disuapkan ke model, pola tahun 2026 tidak akan dikenali karena skalanya belum pernah ada di tahun-tahun latih awal.
+- **Format Sekuens Model:** Setiap sampel input ke AI berdimensi **`(15 Channel × 64 Bar)`** (melihat jendela historis kausal `32 jam` terakhir).
+
+<div align="center">
+  <img src="assets/dataset_distribution.png" alt="FRAME Dataset Overview — Price Trajectory, Annual Counts & Bar Range Distribution" width="920" />
+</div>
+
+---
+
+### 1.2 Data Preprocessing, Cleaning & Normalisasi
+
+Data mentah melewati **3 tahap kausal (*zero lookahead* — hanya melihat data masa lalu & saat ini)**:
+
+| Tahap | Penjelasan Sederhana / Trading | Tujuan Machine Learning | Hasil Terukur di Proyek |
+| :--- | :--- | :--- | :--- |
+| **1. Cleaning** ([`clean.py`](src/pipeline/clean.py)) | Saring hari libur akhir pekan (`0` bar), tandai jam spread lebar *Rollover* (`21:00–22:00 UTC`), cek candle datar (`0` bar), & **perhalus lonjakan rusak** (`> 5×ATR14` + volume di bawah median) ke persentil `[0.5%, 99.5%]` ±50 bar sekitar. | **Zero-Deletion Continuity:** Outlier (*bad tick*) di-*clamp in-place* **tanpa menghapus baris** agar urutan indeks waktu Transformer & SSM tetap utuh. | **4 *bad tick* (`0.004%`)** di-*clamp*; **4,213 bar (`4.26%`)** rollover ditandai; **0 bar hilang**. |
+| **2. Normalisasi *Scale-Free*** ([`features_core.py`](src/pipeline/features_core.py)) | Harga OHLC dikurangi rata-rata bergerak (`EMA-64`) lalu dibagi volatilitas (`ATR-64`); volume diubah jadi Z-score 128-bar (`[-5, +5]`). | **Covariate Shift Removal:** Menyatukan distribusi tahun 2018–2026 di sekitar nol (`0 NaN, 0 Inf`). **127 bar** awal (*warmup*) dipangkas. | **`98,873` baris valid**; `ohlc_norm_close` **`99.59%`** dalam $\pm 3\sigma$ ($\mu \approx +0.28, \sigma \approx 2.66$). |
+| **3. 15 Fitur Murni Teknikal** ([`feature_pipeline.py`](src/pipeline/feature_pipeline.py)) | Menggabungkan posisi harga/volume (`Ch1–5`), momentum *SMA Cross & SMI* (`Ch6–9`), zona *Order Block, Liquidity Sweep & Valuasi* (`Ch10–12`), dan 3 fitur tren `H4` pakai `.shift(1)` (`Ch13–15`). | **Pure Numeric Matrix `(N, 15, 64)`:** Seluruh input murni fitur teknikal & struktur pasar (**tanpa fitur teks/berita**) dengan jaminan zero lookahead. | **15/15 channel lolos `PASS`** pada validasi statistik & batas rentang. |
+
+$$\tilde{P}_t = \frac{P_t - \text{EMA}_{64}(\text{Close}_t)}{\text{ATR}_{64}(t)}, \qquad \tilde{V}_t = \text{clip}\!\left(\frac{V_t - \mu_{128}(V)}{\sigma_{128}(V)},\ -5,\ +5\right)$$
+
+> **Tentang Data Augmentation:** Dataset di disk disimpan murni **tanpa duplikasi sintetis** ([`dataset.py`](src/models/dataset.py)). Augmentasi (*Gaussian Jitter `0.01`* + *Temporal Patch Masking `10%–12.5%`*) hanya berjalan *on-the-fly* di layer input selama *training* Model 1 (`MOMENT`) sebagai regularisasi, sedangkan Model 2 (`BiMamba`) tidak memakai augmentasi input.
+
+<div align="center">
+  <img src="assets/preprocessing_stationarity.png" alt="Preprocessing Audit — Raw vs Scale-Free KDE, Retention Audit & 15-Channel Dispersion" width="920" />
+</div>
+
+---
+
+### 1.3 Dataset Labeling
+
+Karena dua model menjalankan tugas berbeda, target label dibuat terpisah di dataset yang sama:
+
+| Komponen | Model 1 (`MOMENT`) — **5-Class Triple Barrier** ([`triple_barrier.py`](src/labeling/triple_barrier.py)) | Model 2 (`Micro-BiMamba4TS`) — **2-Class Directional Trap** |
+| :--- | :--- | :--- |
+| **Tujuan Sederhana** | *"Dalam 8 jam ke depan, harga lebih dulu kena target profit (`+1R / +2R`) atau batas rugi (`SL`), setelah dipotong biaya?"* | *"Apakah dorongan candle barusan hanyalah pancingan palsu yang langsung berbalik arah dalam 1 jam?"* |
+| **Aturan & Horizon** | Horizon `K = 16 bar` (`8 jam`), batas rugi struktural (`1.0–3.5×ATR`), biaya nyata **`spread 0.75 pip + komisi $0.035/oz`**. Bila TP & SL kena di bar yang sama → dianggap kena **SL (`HOLD`)**. | Horizon `2 bar` (`t+1, t+2`): `1` bila bar naik/turun langsung berbalik **`>= 1.4×ATR(14)`** & lanjutan searah **`< 0.6×ATR(14)`**. Bobot sampel: `clip(ATR14 / 15.0, 0.5, 2.5)`. |
+| **Distribusi Aktual** | • **`0: HOLD`** — **`39,647`** (**`40.10%`**)<br>• **`1: BUY_1R`** — **`15,547`** (**`15.73%`**)<br>• **`2: BUY_2R`** — **`13,343`** (**`13.50%`**)<br>• **`3: SELL_1R`** — **`15,642`** (**`15.82%`**)<br>• **`4: SELL_2R`** — **`14,678`** (**`14.85%`**)<br>*(Evaluasi `N = 98,857` bar sebelum ekor `K=16`)* | • **`Normal (0,0)`** — **`87,902`** (**`88.90%`**)<br>• **`Bull Trap = 1`** — **`5,522`** (**`5.58%`**)<br>• **`Bear Trap = 1`** — **`5,449`** (**`5.51%`**)<br>*(Evaluasi `N = 98,873` bar)* |
+| **Dampak ke ML** | Kelas netral (`HOLD ~40%`) stabil di tiap rezim tahun (`36.9%–43.1%`) karena barrier berskala ATR → memicu penggunaan *Focal Loss* & *Confidence Thresholding*. | *Rare-event imbalance* (~`5.5%` per jenis trap) → akurasi mentah menipu; dievaluasi lewat **Binary Focal Loss berbobot ATR** & **`ROC-AUC`**. |
+
+<div align="center">
+  <img src="assets/dataset_labeling_distribution.png" alt="Target Labeling Distributions — Triple Barrier 5-Class vs Trap Labels & Yearly Stability" width="920" />
+</div>
+
+> **Pembagian Uji Anti-Leakage (`PWF-CV`):** Untuk memisahkan data latih dan data uji tanpa kebocoran masa depan akibat horizon label 16-bar, dataset dipisah secara kronologis dengan **zona buang `64 bar` (`Purge 16 + Embargo 48`)**.
