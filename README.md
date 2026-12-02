@@ -41,7 +41,7 @@
 
 ---
 
-## Tampilan Aplikasi (Desktop Cockpit)
+## Showcase Software
 
 <div align="center">
   <img src="assets/showcase.png" alt="FRAME Desktop Cockpit — Tab Live Trader & Panel Diagnosa AI" width="900" />

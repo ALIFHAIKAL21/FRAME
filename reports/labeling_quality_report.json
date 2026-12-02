@@ -1,102 +1,36 @@
 {
-  "timestamp_generated_utc": "2026-10-04T05:20:19.281209+00:00",
+  "timestamp_generated_utc": "2026-12-01T09:44:57.171715+00:00",
   "total_bars": 98873,
   "evaluated_bars": 98857,
-  "news_blackout": {
-    "blackout_bars": 898,
-    "blackout_pct": 0.91,
-    "macro_events_count": 273
-  },
   "overall_class_distribution": {
     "class_counts": {
-      "0": 39364,
-      "1": 15599,
-      "2": 13425,
-      "3": 15694,
-      "4": 14775
+      "0": 39647,
+      "1": 15547,
+      "2": 13343,
+      "3": 15642,
+      "4": 14678
     },
     "class_percentages": {
-      "0": 39.819,
-      "1": 15.779,
-      "2": 13.58,
-      "3": 15.875,
-      "4": 14.946
+      "0": 40.105,
+      "1": 15.727,
+      "2": 13.497,
+      "3": 15.823,
+      "4": 14.848
     },
     "alpha_weights": [
-      0.43,
-      1.0851,
-      1.2608,
-      1.0785,
-      1.1456
+      0.4253,
+      1.0845,
+      1.2636,
+      1.0779,
+      1.1487
     ],
     "gamma": 2.0,
     "total_samples": 98857
   },
-  "train_set": {
-    "bars": 79082,
-    "start": "2018-05-10 04:30:00+00:00",
-    "end": "2025-01-22 13:00:00+00:00",
-    "class_distribution": {
-      "class_counts": {
-        "0": 31995,
-        "1": 12370,
-        "2": 10910,
-        "3": 12220,
-        "4": 11587
-      },
-      "class_percentages": {
-        "0": 40.458,
-        "1": 15.642,
-        "2": 13.796,
-        "3": 15.452,
-        "4": 14.652
-      },
-      "alpha_weights": [
-        0.4202,
-        1.0869,
-        1.2323,
-        1.1002,
-        1.1603
-      ],
-      "gamma": 2.0,
-      "total_samples": 79082
-    }
-  },
-  "test_set": {
-    "bars": 19727,
-    "start": "2025-01-23 22:30:00+00:00",
-    "end": "2026-10-02 22:30:00+00:00",
-    "class_distribution": {
-      "class_counts": {
-        "0": 7355,
-        "1": 3221,
-        "2": 2513,
-        "3": 3463,
-        "4": 3175
-      },
-      "class_percentages": {
-        "0": 37.284,
-        "1": 16.328,
-        "2": 12.739,
-        "3": 17.555,
-        "4": 16.095
-      },
-      "alpha_weights": [
-        0.4695,
-        1.072,
-        1.374,
-        0.9971,
-        1.0875
-      ],
-      "gamma": 2.0,
-      "total_samples": 19727
-    }
-  },
-  "parameters": {
-    "time_barrier_bars": 16,
-    "commission_per_oz": 0.035,
-    "default_spread_pips": 0.75,
-    "purge_bars": 16,
-    "embargo_bars": 48
+  "mamba_trap_distribution": {
+    "bull_trap_count": 5522,
+    "bear_trap_count": 5449,
+    "bull_trap_pct": 5.585,
+    "bear_trap_pct": 5.511
   }
 }

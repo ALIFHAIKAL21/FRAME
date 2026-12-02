@@ -1,5 +1,5 @@
 {
-  "timestamp_generated_utc": "2026-10-04T05:20:13.354726+00:00",
+  "timestamp_generated_utc": "2026-12-01T09:44:57.075763+00:00",
   "input_clean_bars": 99000,
   "warmup_bars_trimmed": 127,
   "valid_feature_bars": 98873,
@@ -20,21 +20,6 @@
     "h4_market_structure",
     "momentum_expansion_persistence"
   ],
-  "train_set": {
-    "bars": 79082,
-    "start": "2018-05-10 04:30:00+00:00",
-    "end": "2025-01-22 13:00:00+00:00"
-  },
-  "test_set": {
-    "bars": 19727,
-    "start": "2025-01-23 22:30:00+00:00",
-    "end": "2026-10-02 22:30:00+00:00"
-  },
-  "buffer_gap": {
-    "purge_bars": 16,
-    "embargo_bars": 48,
-    "gap_hours": 33.5
-  },
   "channel_validation": {
     "ohlc_norm_open": {
       "count": 98745,
