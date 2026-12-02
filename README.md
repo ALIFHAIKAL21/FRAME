@@ -2,9 +2,11 @@
 
 <img src="assets/LOGO_UTAMA.jpg" alt="FRAME — Flowdev Recurrent Algorithmic Trade Engine" width="520" />
 
-# FLOWDEV RECURENT ALGORITMIC TRADE ENGINE - PROYEK EXPERIMENTAL ALGORITMA MACHINE LEARNING UNTUK AGENT TRADING PADA INSTRUMEN XAU/USD#
+# FLOWDEV RECURRENT ALGORITHMIC TRADE ENGINE
 
-**Aplikasi Desktop Trading & Riset AI (Dual-Model Deep Learning) untuk Emas XAU/USD (Timeframe 30 Menit)**
+**PROYEK EXPERIMENTAL PENERAPAN ALGORITMA MACHINE LEARNING UNTUK AGENT TRADING PADA INSTRUMEN XAU/USD**
+
+<sub>Aplikasi Desktop Trading & Riset AI (Dual-Model Deep Learning) untuk Emas XAU/USD (Timeframe 30 Menit)</sub>
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
