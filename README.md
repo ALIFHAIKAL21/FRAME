@@ -61,17 +61,18 @@ Secara arsitektural, proyek ini menerapkan paradigma **Supervised Time-Series De
 ---
 
 ### Navigasi Cepat
-- **Showcase Software:** [Cockpit Utama](#showcase-software) · [A. Hasil Simulasi Backtest](#a-hasil-simulasi-backtest-modal-250-usd) · [B. Uji Sinyal Live Model](#b-pengujian-sinyal-live-murni-model-ml)
-- **Panduan Pakai (Bagian I):** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
-- **Gambaran Utama ML (Bagian II):** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output)
-- **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
-- **Riset Machine Learning — AI (Bagian II):** [2. Arsitektur & Algoritma AI](#2-arsitektur-dan-algoritma-ai) · [2.1 MOMENT + LoRA](#21-model-1-moment-1-large-dan-lora-penentu-arah) · [2.2 Micro-BiMamba4TS](#22-model-2-micro-bimamba4ts-ssm-pendeteksi-jebakan) · [2.3 Loss & Training](#23-fungsi-loss-dan-algoritma-training) · [2.4 Consensus Gate](#24-algoritma-konsensus-dual-brain-fusion-gate)
-- **Riset Machine Learning — Training (Bagian II):** [3. Pelatihan Model AI](#3-pelatihan-model-ai) · [3.1 Proses Training](#31-proses-training-kedua-model) · [3.2 Hasil & Checkpoint Score](#32-hasil-training-dan-skor-checkpoint)
-- **Riset Machine Learning — Pengujian (Bagian II):** [4. Pengujian & Evaluasi Sistem](#4-pengujian--evaluasi-sistem) · [4.1 Backtest Modal 250 USD](#41-simulasi-backtest-causal-modal-250-usd) · [4.2 Pengujian Pasar Riil](#42-pengujian-pasar-riil-status-masa-uji-coba)
+*(Seluruh bagian utama disusun berurutan ke dalam **3 dropdown (`▶`)** agar mudah dibaca bertahap — klik judul dropdown di bawah untuk membuka isi lengkapnya.)*
+
+1. **[1. Showcase Software dan Fitur](#1-showcase-software-dan-fitur)** — [Antarmuka Cockpit](#1-showcase-software-dan-fitur) · [A. Hasil Simulasi Backtest ($250)](#a-hasil-simulasi-backtest-modal-250-usd) · [B. Uji Sinyal Live Murni Model ML](#b-pengujian-sinyal-live-murni-model-ml)
+2. **[2. Pengembangan dan Pelatihan Model Machine Learning](#2-pengembangan-dan-pelatihan-model-machine-learning)** — [Gambaran Utama](#gambaran-utama-sistem-input--proses--output) · [1. Dataset & PWF-CV](#1-dataset) · [2. Arsitektur Dual-Brain](#2-arsitektur-dan-algoritma-ai) · [3. Pelatihan Model](#3-pelatihan-model-ai) · [4. Pengujian & Evaluasi](#4-pengujian--evaluasi-sistem)
+3. **[3. Panduan Penggunaan Software](#3-panduan-penggunaan-software)** — [1. Syarat & Cara Install (.venv / MT5)](#1-cara-install--syarat-wajib) · [2. Cara Pakai Desktop Cockpit](#2-cara-pakai-aplikasi-desktop-cockpit) · [Solusi Masalah Umum](#23-solusi-masalah-umum)
 
 ---
 
-## Showcase Software
+## 1. Showcase Software dan Fitur
+
+<details>
+<summary><b>Klik untuk membuka Showcase Software &amp; Fitur</b> — <i>Antarmuka Utama Cockpit, Hasil Simulasi Backtest ($250), &amp; Pengujian Sinyal Live Murni Model ML</i></summary>
 
 Aplikasi desktop **FRAME** menyatukan dua ruang kerja utama dalam satu jendela: **`LIVE TRADER`** untuk eksekusi MetaTrader 5 secara *real-time* dan **`CAUSAL BACKTEST`** untuk audit performa model pada data historis.
 
@@ -153,90 +154,16 @@ Pada tangkapan **`MT5 LIVE CHART`** ini (**status `Stage 0 • Standby`, tanpa m
 #### 2. Hasil Prediksi di Pasar Riil (`Prediksi vs Hasil`)
 > ⏳ **Status: Sedang Berjalan (*Menunggu Hasil*)** — Bagian ini disediakan khusus untuk screenshot pergerakan harga akhir di pasar riil (*menyentuh TP atau SL*) guna membandingkan langsung ketepatan **prediksi sinyal murni model** terhadap pergerakan pasar sebenarnya.
 
----
-
-# BAGIAN I — PANDUAN INSTALASI & PENGGUNAAN
-
-## 1. Cara Install & Syarat Wajib
-
-Untuk menyalakan aplikasi, Anda perlu menyiapkan Python di Windows. Jika ingin fitur auto-trade berjalan, aplikasi **wajib disambungkan ke MetaTrader 5**.
-
-### 1.1 Syarat Sebelum Memulai
-| Kebutuhan | Keterangan | Kenapa Wajib? |
-| :--- | :--- | :--- |
-| **Windows 10 / 11** | Sistem operasi utama | Launcher `.bat` dan library resmi `MetaTrader5` hanya berjalan di Windows. |
-| **Python `3.11+`** | Teruji di versi `3.14.2` | Menjalankan seluruh mesin AI dan tampilan antarmuka PySide6. |
-| **Disk `~3 GB` & Internet** | Untuk instalasi awal | Unduh awal model `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (`~1.3 GB` cache HuggingFace, sekali unduh). |
-| **MetaTrader 5 (MT5)** | **Wajib untuk Live Trading** | Harus terinstal, sudah login (**disarankan Akun Demo dulu**), simbol `XAUUSD` aktif, dan tombol **Algo Trading** menyala. Tanpa MT5 tersambung, order diblokir otomatis (*Strict MT5 Gate*) dan app hanya bisa dipakai untuk **Backtest**. |
-
-### 1.2 Urutan Langkah Install
-1. **Download proyek & buka foldernya di terminal PowerShell:**
-   ```powershell
-   git clone https://github.com/ALIFHAIKAL21/FRAME.git
-   cd FRAME
-   ```
-2. **Buat ruang Python khusus bernama `.venv`:** *(Nama harus `.venv` karena [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) dan [`Install_FRAME.bat`](Install_FRAME.bat) memanggil path ini.)*
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\python.exe -m pip install --upgrade pip
-   ```
-3. **Install semua paket aplikasi:**
-   ```powershell
-   .venv\Scripts\pip.exe install -r requirements.txt
-   ```
-   > **Opsional (Pengguna VGA NVIDIA):** Agar lebih cepat di GPU CUDA, jalankan:
-   > `.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126`
-4. **(Opsional) Unduh model AI lebih awal agar startup pertama cepat:**
-   ```powershell
-   .venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('AutonLab/MOMENT-1-large'); snapshot_download('google/flan-t5-large')"
-   ```
-5. **(Opsional) File `.env` & Shortcut Desktop:**
-   - Buat file `.env` jika ingin mengganti akun login default (`FLOWDEV_MASTER_USER`, `FLOWDEV_MASTER_PASS`, `FLOWDEV_MASTER_PIN`), koneksi database (`DATABASE_URL`), atau bot Telegram.
-   - Jalankan [`Install_FRAME.bat`](Install_FRAME.bat) jika ingin membuat `FRAME.exe` dan ikon shortcut di Desktop Windows.
+</details>
 
 ---
 
-## 2. Cara Pakai Aplikasi (Desktop Cockpit)
+## 2. Pengembangan dan Pelatihan Model Machine Learning
 
-Aplikasi memiliki gerbang login pengaman ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) dan dua tab kerja utama. Alur visual penggunaannya dapat dilihat pada [Flowchart Eksekusi MT5](assets/pipeline_eksekusi_mt5.png).
+<details>
+<summary><b>Klik untuk membuka Dokumentasi ML &amp; Pelatihan Model</b> — <i>Gambaran Utama Sistem, Dataset &amp; PWF-CV (1.1–1.4), Arsitektur Dual-Brain (2.1–2.4), Pelatihan Model (3.1–3.2), &amp; Pengujian Sistem (4.1–4.2)</i></summary>
 
-### 2.1 Login Aplikasi
-Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\Scripts\python.exe FRAME.py`), lalu masukkan akses berikut:
-
-| Mode Pengguna | Quick PIN | Login Lengkap | Bisa Apa Saja? |
-| :--- | :---: | :--- | :--- |
-| **Kendali Penuh (`MASTER_TRADER`)** | **`789012`** | `alifhaikal` / `sniper2026!` | Membuka semua fitur: jalankan `CAUSAL BACKTEST` dan `LIVE TRADER`. |
-| **Lihat Saja (`AUDITOR_VIEWER`)** | **`123456`** | — | Hanya melihat grafik & hasil; tombol simulasi & order live dikunci. |
-
-### 2.2 Dua Mode Penggunaan di Aplikasi
-- **Mode A — `LIVE TRADER` (Trading Otomatis ke MT5 lewat [`paper_broker.py`](src/frame/live/paper_broker.py)):**
-  - *Jika MT5 belum terbuka:* Grafik & angka sinyal AI tetap tampil memakai feed cadangan (`Yahoo Finance GC=F` / emulator), tapi **semua order dilarang keluar**.
-  - *Langkah menyalakan:*
-    1. Buka **MetaTrader 5**, login (Akun Demo dulu), tampilkan `XAUUSD` / `XAUUSD.vx`, lalu nyalakan tombol **Algo Trading**.
-    2. Di aplikasi FRAME, atur modal, cara ukur lot, pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** dipilih, lalu klik **`TEST MT5 CONNECTION`** sampai muncul **`CONNECTED`**.
-    3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci aturan risiko.
-    4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mulai bekerja (saat baru dibuka statusnya aman di `STANDBY`).
-    5. Tombol merah **`EMERGENCY CLOSE ALL POSITIONS`** bisa ditekan kapan saja untuk menutup semua posisi seketika.
-- **Mode B — `CAUSAL BACKTEST` (Uji Strategi di Data Lama):**
-  1. Pilih **Rentang Tahun (`2023–2026`)**, **Modal Awal**, **Sizing Mode** (`Dual-Mode Comparison`, `Dynamic Compounding`, `Flat 0.01 Lot`), serta profil strategi (`Medallion Dual-Stream` = kombinasi Anchor + LightGBM SMC Scalper, atau `Ultra-Institutional Baseline` = murni MOMENT+Mamba).
-  2. Klik **`EXECUTE SIMULATION`**.
-  3. Periksa hasilnya di 5 tab kanan: **`PERFORMANCE ANALYTICS`**, **`TRADINGVIEW INSPECTOR`**, **`MONTHLY BREAKDOWN`**, **`TRADE JOURNAL`** *(klik 2 kali baris transaksi untuk langsung lompat ke candle-nya)*, dan **`SYSTEM DIAGNOSTICS`**.
-  4. Klik **`EXPORT REPORT (JSON / PNG)`** jika ingin menyimpan laporan hasil uji.
-
-### 2.3 Solusi Masalah Umum
-| Masalah | Penyebab & Cara Mengatasi |
-| :--- | :--- |
-| Aplikasi langsung tertutup saat dibuka | Cek catatan error lengkap di file `logs/frame_crash.log` atau `logs/faulthandler.log`. |
-| Sinyal AI kosong beberapa detik pertama | Model besar `MOMENT-1-large` sedang dimuat di belakang layar agar aplikasi tidak macet; tunggu sebentar hingga status siap. |
-| Muncul info *"FRAME Sedang Berjalan (24/7 Active)"* | Jika tombol X ditekan, aplikasi bersembunyi ke **System Tray Windows** (ikon kecil dekat jam) agar robot tidak mati mendadak. |
-| Tombol `EXECUTE SIMULATION` tidak bisa diklik | Anda masuk pakai PIN Lihat Saja (`123456`). Masuk ulang pakai PIN Kendali Penuh **`789012`**. |
-| Order ditolak (`MT5 dispatcher is not connected`) | Buka MT5 di Windows, pastikan sudah login broker, nyalakan **Algo Trading**, lalu klik ulang **`TEST MT5 CONNECTION`**. |
-
----
-
-# BAGIAN II — DOKUMENTASI MACHINE LEARNING
-
-## Gambaran Utama Sistem (Input → Proses → Output)
+### Gambaran Utama Sistem (Input → Proses → Output)
 
 Flowchart pembuka ini merangkum bagaimana data pasar emas masuk ke **2 model AI berbeda tugas**, disaring keamanannya, lalu menghasilkan keputusan akhir: **Kirim Order ke MT5** atau **Tunggu (`HOLD`)**.
 
@@ -248,7 +175,7 @@ Flowchart pembuka ini merangkum bagaimana data pasar emas masuk ke **2 model AI 
 
 Seluruh data bersih, fitur, label target, diagram alur data, dan empat grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
 
-## 1. DATASET
+### 1. DATASET
 
 > **Inti Cepat:** Model belajar dari **8.41 tahun** data harga emas (**XAU/USD M30**, `99,000` baris → `98,873` sampel siap latih) yang dibersihkan **tanpa memutus urutan waktu**, dinormalisasi menjadi **15 fitur teknikal *scale-free***, dilabeli untuk **2 model**, lalu dipecah secara kronologis dengan **`PWF-CV`** agar uji bebas kebocoran masa depan.
 
@@ -262,7 +189,7 @@ Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.4** tepat 
 
 ---
 
-### 1.1 Dataset & Distribusi Data
+#### 1.1 Dataset & Distribusi Data
 
 - **Sumber & Skala:** Data historis per 30 menit (M30) dari MetaTrader 5 ([`data/raw/xauusd_m30_raw.csv`](data/raw/xauusd_m30_raw.csv)): **99,000 candle** (`2018-05-07` s.d. `2026-10-02 UTC`, `2,172` hari aktif, median `46` bar/hari).
 - **Masalah Utama Data (*Covariate / Distribution Shift*):**
@@ -276,7 +203,7 @@ Diagram berikut merangkum alur dataset dari Subbab **1.1** hingga **1.4** tepat 
 
 ---
 
-### 1.2 Data Preprocessing, Cleaning & Normalisasi
+#### 1.2 Data Preprocessing, Cleaning & Normalisasi
 
 Data mentah melewati **3 tahap kausal (*zero lookahead* — hanya melihat data masa lalu & saat ini)**:
 
@@ -296,7 +223,7 @@ $$\tilde{P}_t = \frac{P_t - \text{EMA}_{64}(\text{Close}_t)}{\text{ATR}_{64}(t)}
 
 ---
 
-### 1.3 Dataset Labeling
+#### 1.3 Dataset Labeling
 
 Karena dua model menjalankan tugas berbeda, target label dibuat terpisah di dataset yang sama:
 
@@ -313,7 +240,7 @@ Karena dua model menjalankan tugas berbeda, target label dibuat terpisah di data
 
 ---
 
-### 1.4 Data Splitting: Train, Validation, dan Test (PWF-CV)
+#### 1.4 Data Splitting: Train, Validation, dan Test (PWF-CV)
 
 Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu membocorkan pola masa depan ke data latih. Kedua model (`MOMENT-1-large + LoRA` dan `Micro-BiMamba4TS SSM`) memakai skema pembagian waktu yang sama persis: **Purged Walk-Forward Cross-Validation (`PWF-CV`)** pada `98,873` bar valid:
 
@@ -336,7 +263,7 @@ Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu memboco
 
 ---
 
-## 2. ARSITEKTUR DAN ALGORITMA AI
+### 2. ARSITEKTUR DAN ALGORITMA AI
 
 > **Inti Cepat:** Sistem memakai **arsitektur *Dual-Brain*** — **dua model AI berbeda cara kerja** membaca data yang sama (**`15` fitur × `64` candle M30**). **`MOMENT-1-large`** bertindak sebagai **analis tren besar** (`BUY / SELL / HOLD`), **`Micro-BiMamba4TS`** bertindak sebagai **detektor jebakan arah** (*Bull/Bear Trap*), lalu keduanya disaring **Gerbang Konsensus** sebelum menjadi sinyal akhir. *(Proses training & skor checkpoint kedua model dibahas di Bab 3; evaluasi backtest trading di bab selanjutnya.)*
 
@@ -356,7 +283,7 @@ Diagram arsitektur di bawah direproduksi langsung oleh [`scripts/generate_archit
 
 ---
 
-### 2.1 Model 1: MOMENT-1-large dan LoRA (Penentu Arah)
+#### 2.1 Model 1: MOMENT-1-large dan LoRA (Penentu Arah)
 
 Jika diibaratkan manusia, **`MOMENT-1-large`** adalah **analis tren makro**: ia meringkas konteks `32` jam ke belakang menjadi **`8` blok waktu** (`4` jam/blok) agar tidak mudah terkecoh riak candle kecil ([`train_moment_15ch_pretrained.py`](scripts/train_moment_15ch_pretrained.py), [`moment_model.py`](src/models/moment_model.py)).
 
@@ -366,7 +293,7 @@ Jika diibaratkan manusia, **`MOMENT-1-large`** adalah **analis tren makro**: ia 
 
 ---
 
-### 2.2 Model 2: Micro-BiMamba4TS SSM (Pendeteksi Jebakan)
+#### 2.2 Model 2: Micro-BiMamba4TS SSM (Pendeteksi Jebakan)
 
 Jika `MOMENT` memantau gambar besar per 4 jam, **`Micro-BiMamba4TS`** adalah **inspektur mikro**: model *Bidirectional Selective State Space Model (`S6`)* ringan dalam *pure PyTorch* (tanpa kompilasi C++) yang memantau urutan candle demi candle dengan kompleksitas waktu linear $O(L)$ ([`mamba_model.py`](src/models/mamba_model.py)).
 
@@ -376,7 +303,7 @@ Jika `MOMENT` memantau gambar besar per 4 jam, **`Micro-BiMamba4TS`** adalah **i
 
 ---
 
-### 2.3 Fungsi Loss dan Algoritma Training
+#### 2.3 Fungsi Loss dan Algoritma Training
 
 Karena pasar emas sering *sideways* (`HOLD ~40.1%`), *Cross-Entropy* biasa mudah membuat model malas menebak `HOLD` terus atau tertukar arah `BUY` vs `SELL` (*Directional Inversion*). Algoritma training di [`loss.py`](src/models/loss.py) dan [`trainer.py`](src/models/trainer.py) merancang objektif khusus:
 
@@ -392,7 +319,7 @@ $$\text{Composite Score} = 0.4 \cdot \text{Signal Precision} + 0.4 \cdot \text{D
 
 ---
 
-### 2.4 Algoritma Konsensus Dual-Brain (Fusion Gate)
+#### 2.4 Algoritma Konsensus Dual-Brain (Fusion Gate)
 
 Pada tahap inferensi ([`_infer_signal`](src/frame/live/agent.py#L977-L1016) & [`constants.py`](src/frame/constants.py)), sinyal akhir tidak ditentukan satu model saja, melainkan melewati **dua saringan berurutan**:
 
@@ -404,11 +331,11 @@ Pada tahap inferensi ([`_infer_signal`](src/frame/live/agent.py#L977-L1016) & [`
 
 ---
 
-## 3. PELATIHAN MODEL AI
+### 3. PELATIHAN MODEL AI
 
 > **Inti Cepat:** Kedua model dilatih secara kronologis pada **`90,192` bar (`2018–2025`, Fold 4 `PWF-CV`)** dengan pemisahan zona buang `64` bar, lalu dievaluasi pada data **`2026`** yang belum pernah dilihat. **`MOMENT`** mencapai skor terbaik di **Epoch `7`** (`Composite Score 0.3097`), sedangkan **`Micro-BiMamba4TS`** konvergen cepat di **Epoch `4`** (`Val Loss 0.02475`, **`AUC > 0.80`** mendeteksi jebakan) dan dipaketkan menjadi checkpoint ringan total **`13.80 MB`**.
 
-### 3.1 Proses Training Kedua Model
+#### 3.1 Proses Training Kedua Model
 
 | Tahap Training | Model 1 (`MOMENT-1-large + LoRA`) | Model 2 (`Micro-BiMamba4TS SSM`) |
 | :--- | :--- | :--- |
@@ -421,7 +348,7 @@ Pada tahap inferensi ([`_infer_signal`](src/frame/live/agent.py#L977-L1016) & [`
 
 ---
 
-### 3.2 Hasil Training dan Skor Checkpoint
+#### 3.2 Hasil Training dan Skor Checkpoint
 
 Grafik perbandingan evolusi checkpoint dan skor validasi kedua model di bawah direproduksi langsung dari file checkpoint, laporan JSON, serta prediksi aktual `2026` oleh [`scripts/generate_training_results_chart.py`](scripts/generate_training_results_chart.py):
 
@@ -436,11 +363,11 @@ Grafik perbandingan evolusi checkpoint dan skor validasi kedua model di bawah di
 
 ---
 
-## 4. PENGUJIAN & EVALUASI SISTEM
+### 4. PENGUJIAN & EVALUASI SISTEM
 
 > **Inti Cepat:** Pada simulasi *backtest* historis satu skenario (**modal `$250`, `0.01` lot flat, Januari–Oktober `2026` OOS**) menggunakan mesin *Causal Bar-by-Bar*, sistem mencetak **`87` transaksi** (`53` menang / `34` kalah, *Win Rate* **`60.92%`**, *Profit Factor* **`2.72`**, Net **`+$800.44`**, *Max Drawdown* **`8.82%`**). Namun hasil ini **belum mewakili seluruh rezim tahun sebelumnya** (`2023–2025` lebih berat) dan **pengujian pada pasar riil (*live*) masih dalam tahap uji coba awal**.
 
-### 4.1 Simulasi Backtest Causal (Modal 250 USD)
+#### 4.1 Simulasi Backtest Causal (Modal 250 USD)
 
 Pengujian historis dijalankan menggunakan mesin simulasi [`BacktestWorker`](src/frame/gui/worker.py) dengan metode **`Causal Bar-by-Bar Event-Driven Simulation`** pada data *out-of-sample* `2026` (`8,665` bar M30, model AI dilatih hanya hingga akhir `2025`):
 
@@ -469,10 +396,96 @@ Grafik kurva saldo, konsistensi bulanan, serta rincian hasil keluar (`TP` vs `OM
 
 ---
 
-### 4.2 Pengujian Pasar Riil (Status Masa Uji Coba)
+#### 4.2 Pengujian Pasar Riil (Status Masa Uji Coba)
 
 | Aspek Evaluasi *Real-Time* | Status Saat Ini |
 | :--- | :--- |
 | **Status Sistem di Pasar Riil** | **Dalam Masa Pengujian & Uji Coba (*Forward Test / MT5 Demo*)** — belum tersedia catatan performa statistik *live trading* jangka panjang. |
 | **Data Eksekusi Tercatat** | Tabel `live_trades` pada database audit lokal (`data/flowdev_trade_audit.db`) masih berisi **`0` transaksi tertutup**, sehingga rasio benar/salah (`TP/SL`) di pasar *real-time* **belum dapat diklaim**. |
 | **Kesiapan Infrastruktur *Logging*** | Mesin *live* ([`agent.py`](src/frame/live/agent.py), [`paper_broker.py`](src/frame/live/paper_broker.py), [`mt5_dispatcher.py`](src/frame/live/mt5_dispatcher.py), [`db_audit.py`](src/frame/live/db_audit.py)) sudah siap mencatat setiap sinyal, *slippage* nyata, dan hasil `TP/SL` otomatis saat dijalankan pada **Akun Demo / Live MetaTrader 5**. |
+
+</details>
+
+---
+
+## 3. Panduan Penggunaan Software
+
+<details>
+<summary><b>Klik untuk membuka Panduan Penggunaan Software</b> — <i>Syarat Sistem, Langkah Install (.venv &amp; MT5), Login Cockpit, Dua Mode Kerja, &amp; Solusi Masalah Umum</i></summary>
+
+### 1. Cara Install & Syarat Wajib
+
+Untuk menyalakan aplikasi, Anda perlu menyiapkan Python di Windows. Jika ingin fitur auto-trade berjalan, aplikasi **wajib disambungkan ke MetaTrader 5**.
+
+#### 1.1 Syarat Sebelum Memulai
+| Kebutuhan | Keterangan | Kenapa Wajib? |
+| :--- | :--- | :--- |
+| **Windows 10 / 11** | Sistem operasi utama | Launcher `.bat` dan library resmi `MetaTrader5` hanya berjalan di Windows. |
+| **Python `3.11+`** | Teruji di versi `3.14.2` | Menjalankan seluruh mesin AI dan tampilan antarmuka PySide6. |
+| **Disk `~3 GB` & Internet** | Untuk instalasi awal | Unduh awal model `AutonLab/MOMENT-1-large` + `google/flan-t5-large` (`~1.3 GB` cache HuggingFace, sekali unduh). |
+| **MetaTrader 5 (MT5)** | **Wajib untuk Live Trading** | Harus terinstal, sudah login (**disarankan Akun Demo dulu**), simbol `XAUUSD` aktif, dan tombol **Algo Trading** menyala. Tanpa MT5 tersambung, order diblokir otomatis (*Strict MT5 Gate*) dan app hanya bisa dipakai untuk **Backtest**. |
+
+#### 1.2 Urutan Langkah Install
+1. **Download proyek & buka foldernya di terminal PowerShell:**
+   ```powershell
+   git clone https://github.com/ALIFHAIKAL21/FRAME.git
+   cd FRAME
+   ```
+2. **Buat ruang Python khusus bernama `.venv`:** *(Nama harus `.venv` karena [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) dan [`Install_FRAME.bat`](Install_FRAME.bat) memanggil path ini.)*
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install --upgrade pip
+   ```
+3. **Install semua paket aplikasi:**
+   ```powershell
+   .venv\Scripts\pip.exe install -r requirements.txt
+   ```
+   > **Opsional (Pengguna VGA NVIDIA):** Agar lebih cepat di GPU CUDA, jalankan:
+   > `.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126`
+4. **(Opsional) Unduh model AI lebih awal agar startup pertama cepat:**
+   ```powershell
+   .venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('AutonLab/MOMENT-1-large'); snapshot_download('google/flan-t5-large')"
+   ```
+5. **(Opsional) File `.env` & Shortcut Desktop:**
+   - Buat file `.env` jika ingin mengganti akun login default (`FLOWDEV_MASTER_USER`, `FLOWDEV_MASTER_PASS`, `FLOWDEV_MASTER_PIN`), koneksi database (`DATABASE_URL`), atau bot Telegram.
+   - Jalankan [`Install_FRAME.bat`](Install_FRAME.bat) jika ingin membuat `FRAME.exe` dan ikon shortcut di Desktop Windows.
+
+---
+
+### 2. Cara Pakai Aplikasi (Desktop Cockpit)
+
+Aplikasi memiliki gerbang login pengaman ([`auth_dialog.py`](src/frame/security/auth_dialog.py)) dan dua tab kerja utama. Alur visual penggunaannya dapat dilihat pada [Flowchart Eksekusi MT5](assets/pipeline_eksekusi_mt5.png).
+
+#### 2.1 Login Aplikasi
+Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\Scripts\python.exe FRAME.py`), lalu masukkan akses berikut:
+
+| Mode Pengguna | Quick PIN | Login Lengkap | Bisa Apa Saja? |
+| :--- | :---: | :--- | :--- |
+| **Kendali Penuh (`MASTER_TRADER`)** | **`789012`** | `alifhaikal` / `sniper2026!` | Membuka semua fitur: jalankan `CAUSAL BACKTEST` dan `LIVE TRADER`. |
+| **Lihat Saja (`AUDITOR_VIEWER`)** | **`123456`** | — | Hanya melihat grafik & hasil; tombol simulasi & order live dikunci. |
+
+#### 2.2 Dua Mode Penggunaan di Aplikasi
+- **Mode A — `LIVE TRADER` (Trading Otomatis ke MT5 lewat [`paper_broker.py`](src/frame/live/paper_broker.py)):**
+  - *Jika MT5 belum terbuka:* Grafik & angka sinyal AI tetap tampil memakai feed cadangan (`Yahoo Finance GC=F` / emulator), tapi **semua order dilarang keluar**.
+  - *Langkah menyalakan:*
+    1. Buka **MetaTrader 5**, login (Akun Demo dulu), tampilkan `XAUUSD` / `XAUUSD.vx`, lalu nyalakan tombol **Algo Trading**.
+    2. Di aplikasi FRAME, atur modal, cara ukur lot, pastikan **Model 4 (`PWF-CV 2018-2026 Fold 4 Dual-Brain`)** dipilih, lalu klik **`TEST MT5 CONNECTION`** sampai muncul **`CONNECTED`**.
+    3. Klik **`STEP 1: LOCK CONFIGURATION`** untuk mengunci aturan risiko.
+    4. Klik **`STEP 2: ARM LIVE AGENT (24/7)`** untuk mulai bekerja (saat baru dibuka statusnya aman di `STANDBY`).
+    5. Tombol merah **`EMERGENCY CLOSE ALL POSITIONS`** bisa ditekan kapan saja untuk menutup semua posisi seketika.
+- **Mode B — `CAUSAL BACKTEST` (Uji Strategi di Data Lama):**
+  1. Pilih **Rentang Tahun (`2023–2026`)**, **Modal Awal**, **Sizing Mode** (`Dual-Mode Comparison`, `Dynamic Compounding`, `Flat 0.01 Lot`), serta profil strategi (`Medallion Dual-Stream` = kombinasi Anchor + LightGBM SMC Scalper, atau `Ultra-Institutional Baseline` = murni MOMENT+Mamba).
+  2. Klik **`EXECUTE SIMULATION`**.
+  3. Periksa hasilnya di 5 tab kanan: **`PERFORMANCE ANALYTICS`**, **`TRADINGVIEW INSPECTOR`**, **`MONTHLY BREAKDOWN`**, **`TRADE JOURNAL`** *(klik 2 kali baris transaksi untuk langsung lompat ke candle-nya)*, dan **`SYSTEM DIAGNOSTICS`**.
+  4. Klik **`EXPORT REPORT (JSON / PNG)`** jika ingin menyimpan laporan hasil uji.
+
+#### 2.3 Solusi Masalah Umum
+| Masalah | Penyebab & Cara Mengatasi |
+| :--- | :--- |
+| Aplikasi langsung tertutup saat dibuka | Cek catatan error lengkap di file `logs/frame_crash.log` atau `logs/faulthandler.log`. |
+| Sinyal AI kosong beberapa detik pertama | Model besar `MOMENT-1-large` sedang dimuat di belakang layar agar aplikasi tidak macet; tunggu sebentar hingga status siap. |
+| Muncul info *"FRAME Sedang Berjalan (24/7 Active)"* | Jika tombol X ditekan, aplikasi bersembunyi ke **System Tray Windows** (ikon kecil dekat jam) agar robot tidak mati mendadak. |
+| Tombol `EXECUTE SIMULATION` tidak bisa diklik | Anda masuk pakai PIN Lihat Saja (`123456`). Masuk ulang pakai PIN Kendali Penuh **`789012`**. |
+| Order ditolak (`MT5 dispatcher is not connected`) | Buka MT5 di Windows, pastikan sudah login broker, nyalakan **Algo Trading**, lalu klik ulang **`TEST MT5 CONNECTION`**. |
+
+</details>
