@@ -31,7 +31,7 @@
 ---
 
 ### Navigasi Cepat
-- **Showcase Software:** [Cockpit Utama](#showcase-software) · [A. Hasil Simulasi Backtest](#a-hasil-simulasi-backtest-modal-250-usd) · [B. Pengujian Pasar Riil](#b-pengujian-pasar-riil-live-mt5)
+- **Showcase Software:** [Cockpit Utama](#showcase-software) · [A. Hasil Simulasi Backtest](#a-hasil-simulasi-backtest-modal-250-usd) · [B. Uji Sinyal Live Model](#b-pengujian-sinyal-live-murni-model-ml)
 - **Panduan Pakai (Bagian I):** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
 - **Gambaran Utama ML (Bagian II):** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output)
 - **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
@@ -103,25 +103,25 @@ Ringkasan uji *backtest* langsung di dalam aplikasi (**`Dual-Mode Comparison`**,
 
 ---
 
-### B. Pengujian Pasar Riil (Live MT5)
+### B. Pengujian Sinyal Live Murni Model ML
 
-Pada tab **`LIVE TRADER`**, model membaca feed asli MetaTrader 5 (**`ValetaxIntl-Live2 // XAUUSD.vx`**) untuk mengeluarkan sinyal lengkap dengan batas risiko secara *real-time*.
+Pada tangkapan **`MT5 LIVE CHART`** ini (**status `Stage 0 • Standby`, tanpa membuka order live**), model membaca *feed* harga riil MetaTrader 5 (**`ValetaxIntl-Live2 // XAUUSD.vx`**) untuk mengeluarkan **prediksi sinyal murni AI** secara *real-time* agar akurasinya dapat dievaluasi langsung terhadap gerak harga berikutnya.
 
-| Status Uji Pasar Riil | Rincian Prediksi AI Terekam vs Realisasi Hasil |
+| Aspek Evaluasi Sinyal Live | Rincian Prediksi Murni Model AI vs Realisasi Harga |
 | :--- | :--- |
-| **Tangkapan Sinyal AI (*Real-Time*)** | Saat feed berada di `Bid $3,621.67 / Ask $3,622.00` (Spread `$0.33`, `ATR $10.97`), otak AI menangkap sinyal **`SELL (-2.7R)`** dengan keyakinan **`71.7%`** (`HOLD 14.9% | BUY 13.4%`) serta skor jebakan aman dari `Mamba` (`Bull Trap 12.5% | Bear Trap 34.4%`). |
-| **Rencana Level (`Entry Advisor`)** | Menetapkan area tunggu masuk **`$3,622.97 – $3,625.49`**, batas rugi **`SL $3,641.39`**, dan target untung **`TP $3,588.74`** pada kondisi `SMI +75.6 [Overbought]` di `Supply Zone [Premium]`. |
-| **Hasil Realisasi (`Prediksi vs Hasil`)** | **⏳ Menunggu Hasil (*Uji Coba Berjalan*)** — tangkapan perbandingan akhir (`Hit TP` atau `Hit SL`) akan ditambahkan tepat di bawah bukti sinyal ini setelah transaksi real-time selesai. |
+| **Tangkapan Sinyal Murni Model** | Saat harga berada di `Bid $3,621.67 / Ask $3,622.00` (Spread `$0.33`, `ATR $10.97`), panel **`ML/DL PREDICTION (RAW BRAIN)`** mengeluarkan sinyal **`SELL (-2.7R)`** dengan keyakinan **`71.7%`** (`HOLD 14.9% | BUY 13.4%`) serta skor jebakan aman dari `Mamba` (`Bull Trap 12.5% | Bear Trap 34.4%`). |
+| **Acuan Level Prediksi (`Advisor`)** | Memetakan area pantau masuk **`$3,622.97 – $3,625.49`**, batas invalidasi **`SL $3,641.39`**, dan target harga **`TP $3,588.74`** pada kondisi `SMI +75.6 [Overbought]` di `Supply Zone [Premium]`. |
+| **Hasil Realisasi (`Prediksi vs Hasil`)** | **⏳ Menunggu Hasil (*Pemantauan Berjalan*)** — tangkapan lanjutan (*Hit TP* atau *Hit SL*) akan ditambahkan tepat di bawah bukti sinyal ini setelah pergerakan harga menyentuh zona target. |
 
-#### 1. Prediksi AI Real-Time (`LIVE MT5`)
+#### 1. Prediksi Sinyal Murni Model AI Real-Time (`Standby / Feed MT5`)
 <div align="center">
-  <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165801.png" alt="Live MT5 Signal Capture — Prediksi AI SELL 71.7% Real-Time" width="900" />
+  <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165801.png" alt="Live Signal Murni Model AI — Prediksi SELL 71.7% Real-Time" width="900" />
   <br />
-  <sub>Tangkapan langsung sinyal AI <code>SELL 71.7%</code> lengkap dengan garis zona masuk (<code>$3,622.97–$3,625.49</code>), batas rugi <code>SL $3,641.39</code>, dan target <code>TP $3,588.74</code>.</sub>
+  <sub>Tangkapan langsung <b>prediksi sinyal murni model AI (<code>Stage 0 • Standby</code>, tanpa eksekusi order)</b>: sinyal <code>SELL 71.7%</code> lengkap dengan acuan zona masuk (<code>$3,622.97–$3,625.49</code>), <code>SL $3,641.39</code>, dan <code>TP $3,588.74</code>.</sub>
 </div>
 
 #### 2. Hasil Prediksi di Pasar Riil (`Prediksi vs Hasil`)
-> ⏳ **Status: Sedang Berjalan (*Menunggu Hasil*)** — Bagian ini disediakan khusus untuk screenshot hasil akhir di pasar riil (*Hit TP* atau *Hit SL*) guna membandingkan langsung ketepatan sinyal di atas terhadap realisasi pasar *live*.
+> ⏳ **Status: Sedang Berjalan (*Menunggu Hasil*)** — Bagian ini disediakan khusus untuk screenshot pergerakan harga akhir di pasar riil (*menyentuh TP atau SL*) guna membandingkan langsung ketepatan **prediksi sinyal murni model** terhadap pergerakan pasar sebenarnya.
 
 ---
 
