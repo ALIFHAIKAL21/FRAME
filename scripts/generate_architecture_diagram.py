@@ -229,14 +229,9 @@ def build_diagram() -> None:
     # HEADER & COMPACT LEGEND (y: 92.2 .. 99.0)
     # =========================================================================
     ax.text(
-        50, 97.8,
-        "ARSITEKTUR AI DUAL-BRAIN  —  XAU/USD M30",
-        ha="center", va="center", fontsize=14.2, fontweight="bold", color=INK,
-    )
-    ax.text(
-        50, 95.5,
-        "Alur Top-Down: Tensor Bersama (15 Fitur × 64 Bar)  →  2 Model Komplementer  →  Gerbang Konsensus",
-        ha="center", va="center", fontsize=9.4, color=MUTED_INK,
+        50, 96.8,
+        "ARSITEKTUR AI DUAL BRAIN",
+        ha="center", va="center", fontsize=14.8, fontweight="bold", color=INK,
     )
 
     legend_items = [
@@ -247,7 +242,7 @@ def build_diagram() -> None:
     ax.legend(
         handles=legend_items,
         loc="upper center",
-        bbox_to_anchor=(0.5, 0.942),
+        bbox_to_anchor=(0.5, 0.946),
         ncol=3,
         frameon=True,
         facecolor="#FFFFFF",

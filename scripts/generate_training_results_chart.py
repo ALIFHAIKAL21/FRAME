@@ -136,17 +136,11 @@ def plot_chart() -> None:
 
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 9.2), dpi=300)
     fig.patch.set_facecolor("#FFFFFF")
-    fig.subplots_adjust(left=0.07, right=0.97, top=0.87, bottom=0.08, hspace=0.40, wspace=0.25)
+    fig.subplots_adjust(left=0.07, right=0.97, top=0.89, bottom=0.08, hspace=0.40, wspace=0.25)
 
     fig.suptitle(
-        "HASIL TRAINING & SKOR CHECKPOINT KEDUA MODEL AI  (DATA AKTUAL PROYEK)",
-        fontsize=14.0, fontweight="bold", color=NAVY, y=0.96,
-    )
-    fig.text(
-        0.5, 0.922,
-        f"Model 1: moment_fold4.pt (Epoch 7, Val Loss {f4_val['loss']:.4f}, Composite {progression[-1]['composite']:.4f})  |  "
-        f"Model 2: mamba_fold4.pt (Epoch {mamba_ckpt['epoch']}, Val Loss {mamba_ckpt['val_loss']:.5f})",
-        ha="center", va="center", fontsize=9.2, color=SLATE,
+        "HASIL TRAINING DAN SKOR MODEL AI",
+        fontsize=14.5, fontweight="bold", color=NAVY, y=0.96,
     )
 
     # -------------------------------------------------------------------------

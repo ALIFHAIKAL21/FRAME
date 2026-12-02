@@ -80,18 +80,11 @@ def build_chart() -> None:
     fig = plt.figure(figsize=(13.6, 9.0), dpi=300)
     fig.patch.set_facecolor("#FFFFFF")
     gs = gridspec.GridSpec(2, 2, height_ratios=[1.14, 1.0], hspace=0.42, wspace=0.35)
-    fig.subplots_adjust(left=0.07, right=0.97, top=0.87, bottom=0.09)
+    fig.subplots_adjust(left=0.07, right=0.97, top=0.89, bottom=0.09)
 
     fig.suptitle(
-        "HASIL SIMULASI BACKTEST CAUSAL: MODAL $250  ·  0.01 LOT FLAT  (XAU/USD M30, 2026 OOS)",
-        fontsize=13.5, fontweight="bold", color=NAVY, y=0.96,
-    )
-    fig.text(
-        0.5, 0.922,
-        f"Engine: BacktestWorker Event-Driven (Zero Lookahead, Next-Open + Biaya)  |  "
-        f"{res['total_trades']} Trade ({res['wins']}W / {res['losses']}L)  |  "
-        f"WR {res['win_rate']:.1f}%  |  PF {res['profit_factor']:.2f}  |  Max DD {res['max_drawdown']:.2f}%",
-        ha="center", va="center", fontsize=9.1, color=SLATE,
+        "HASIL SIMULASI BACKTEST MODAL $250",
+        fontsize=14.5, fontweight="bold", color=NAVY, y=0.96,
     )
 
     # -------------------------------------------------------------------------

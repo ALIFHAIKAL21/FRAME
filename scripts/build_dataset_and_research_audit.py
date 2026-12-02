@@ -198,9 +198,7 @@ def plot_dataset_distribution(df_clean: pd.DataFrame, df_labeled: pd.DataFrame, 
     ax3.set_ylabel("Probability Density", fontsize=10.2, color=SLATE)
     ax3.legend(loc="upper right", frameon=True, facecolor="#FFFFFF", edgecolor=GRID, fontsize=9.3)
 
-    fig.suptitle("FRAME Dataset Overview — XAU/USD M30 Time-Series", fontsize=15.0, fontweight="bold", color=NAVY, y=0.97)
-    fig.text(0.5, 0.935, f"Computed directly from raw/clean M30 series ({len(df_clean):,} clean bars -> {len(df_labeled):,} post-warmup bars)",
-             ha="center", fontsize=10.2, color=MUTED)
+    fig.suptitle("Distribusi Dataset XAU/USD M30", fontsize=15.0, fontweight="bold", color=NAVY, y=0.95)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="#F8FAFC")
     plt.close(fig)
@@ -317,9 +315,7 @@ def plot_preprocessing_stationarity(
     ax4.set_title("D. Dispersion Across 15 Channels (Mean ± 1 SD)", fontsize=11.4, fontweight="bold", color=NAVY, loc="left", pad=8)
     ax4.set_xlabel(f"Standardized Scale (0 NaN, 0 Inf across {len(df_labeled):,} Bars)", fontsize=9.5, color=MUTED)
 
-    fig.suptitle("Preprocessing Audit — Covariate-Shift Removal & 15-Channel Standardization", fontsize=15.0, fontweight="bold", color=NAVY, y=0.97)
-    fig.text(0.5, 0.935, "Causal rolling detrending eliminates nominal price drift while preserving 100% temporal continuity",
-             ha="center", fontsize=10.2, color=MUTED)
+    fig.suptitle("Audit Preprocessing & Normalisasi Data", fontsize=15.0, fontweight="bold", color=NAVY, y=0.95)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="#F8FAFC")
     plt.close(fig)
@@ -393,9 +389,7 @@ def plot_labeling_distribution(
     ax3.set_ylabel("Class Proportion (%)", fontsize=10.2, color=SLATE)
     ax3.legend(loc="upper center", bbox_to_anchor=(0.5, 0.99), ncol=5, frameon=True, facecolor="#FFFFFF", edgecolor=GRID, fontsize=9.2)
 
-    fig.suptitle("Supervised Target Construction — Net-of-Cost Triple Barrier vs Directional Trap Labels", fontsize=15.0, fontweight="bold", color=NAVY, y=0.97)
-    fig.text(0.5, 0.935, "ATR-adaptive barriers keep class proportions stable across regimes; Trap positives remain ~5.5% each",
-             ha="center", fontsize=10.2, color=MUTED)
+    fig.suptitle("Distribusi Label Target Dual Model", fontsize=15.0, fontweight="bold", color=NAVY, y=0.95)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="#F8FAFC")
     plt.close(fig)
@@ -646,7 +640,7 @@ def plot_pwf_cv_splitting(df_labeled: pd.DataFrame, out_path: pathlib.Path) -> N
     ax.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=2,
               frameon=True, facecolor="#FFFFFF", edgecolor=GRID, fontsize=8.8)
 
-    fig.suptitle("Protokol Split PWF-CV — Anti-Leakage Kronologis untuk Kedua Model", fontsize=14.2, fontweight="bold", color=NAVY, y=1.02)
+    fig.suptitle("Skema Pembagian Data Kronologis PWF CV", fontsize=14.2, fontweight="bold", color=NAVY, y=1.02)
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="#F8FAFC")
