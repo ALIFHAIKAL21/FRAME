@@ -16,19 +16,47 @@
 
 </div>
 
-**FRAME** adalah aplikasi desktop untuk meriset sekaligus menjalankan strategi trading otomatis **XAU/USD (Gold)** pada grafik **30 menit (M30)** dengan bantuan **dua model AI yang saling melengkapi**:
+**FRAME** (*Flowdev Recurrent Algorithmic Trade Engine*) adalah **proyek riset kuantitatif eksperimental** berbasis aplikasi desktop untuk merancang, menguji, dan mengamati **agen trading algoritmik berbasis Machine Learning** pada instrumen emas **XAU/USD** *timeframe* **30 menit (M30)**.
 
-1. **Model 1 — `MOMENT-1-large + LoRA` (*Penentu Arah*):** Membaca pola tren besar dari 64 candle terakhir untuk memutuskan peluang **`BUY`**, **`SELL`**, atau diam (**`HOLD`**).
-2. **Model 2 — `Micro-BiMamba4TS` (*Pencegah Jebakan*):** Memeriksa apakah dorongan harga bar terbaru hanyalah pancingan palsu (*bull/bear trap*). Jika berisiko berbalik arah, sinyal dibatalkan.
+Secara arsitektural, proyek ini menerapkan paradigma **Supervised Time-Series Deep Learning** (*bukan bot grid/martingale dan bukan LLM wrapper*) dengan menggabungkan **dua model jaringan saraf berbeda mekanisme (*Dual-Brain*)** serta **gerbang manajemen risiko deterministik**:
 
-> **Singkatnya (10 Detik Paham):** Setiap candle M30 baru ditutup, input murni **15 fitur teknikal & struktur harga (*Scale-Free*)** diproses paralel oleh **`MOMENT-1-large + LoRA`** (mencari arah tren) dan **`Micro-BiMamba4TS SSM`** (mendeteksi jebakan balik arah). Jika keduanya sepakat aman, order masuk ke **MetaTrader 5** dengan pengawalan **OMS 4-Tahap**.
+1. **Representasi Input *Scale-Free* `(15 × 64)`:** Alih-alih menyuapkan harga nominal dolar yang rentan bergeser antar rezim pasar (*Covariate Shift*), setiap candle M30 yang ditutup diubah secara kausal (*zero lookahead*) menjadi **15 fitur teknikal & struktur pasar ternormalisasi** terhadap `EMA-64` dan `ATR-64` pada jendela historis **`64` bar (`32` jam)**.
+2. **Model 1 — `AutonLab/MOMENT-1-large + LoRA` (*Macro Direction Classifier*):** Memanfaatkan *Time-Series Transformer Foundation Model* (`344.5M` parameter; `341.23M` bobot dasar dibekukan, hanya **`3.28M` / `0.954%`** bobot adapter **LoRA `r=16`** + *head* yang dilatih). Model dilatih dengan **Directional Focal Loss** terhadap target **5-kelas Triple Barrier** (`HOLD`, `BUY_1R`, `BUY_2R`, `SELL_1R`, `SELL_2R`) net-of-cost.
+3. **Model 2 — `Micro-BiMamba4TS SSM` (*Micro Sequential Trap Inspector*):** *Bidirectional Selective State Space Model (`S6`)* ringan (`310K` parameter, kompleksitas linear $O(L)$) yang memindai urutan 64 bar secara **maju dan mundur** untuk menghitung probabilitas anomali **Bull Trap / Bear Trap**, guna menyaring sinyal *breakout* palsu.
+4. **Dual-Brain Fusion Gate & Validasi Kronologis (`PWF-CV`):** Sinyal dari `MOMENT` wajib lolos ambang keyakinan dan gerbang veto `Micro-BiMamba4TS` sebelum masuk ke aturan risiko & **4-Stage OMS**. Seluruh dataset historis (`2018–2026`, `98,873` bar valid) divalidasi secara kronologis via **Purged Walk-Forward Cross-Validation (`PWF-CV`)** dengan zona buang `64` bar (`Purge + Embargo`) anti-leakage.
+
+> [!IMPORTANT]
+> **STATUS PROYEK: EKSPERIMENTAL & MASIH DALAM TAHAP PENGEMBANGAN AKTIF**
+>
+> **FRAME bukan sistem trading siap pakai (*production-ready*).** Proyek ini merupakan **eksperimen riset Machine Learning yang masih membutuhkan waktu, kalibrasi lanjutan, pengujian lintas rezim jangka panjang, serta pengembangan teknis lebih jauh** untuk mencapai performa dan stabilitas yang konsisten di pasar nyata.
+
+---
+
+### Pratinjau Fitur Utama & Status Kesiapan
+
+1. **`LIVE SIGNAL` — Prediksi Sinyal Real-Time Dua Model AI (`M30 XAU/USD`)**
+
+   > Membaca data candle M30 secara langsung untuk menampilkan probabilitas arah **`MOMENT-1-large`** (`BUY / SELL / HOLD`), skor bahaya jebakan **`Micro-BiMamba4TS`**, zona pantau masuk, batas `SL`, dan target `TP` pada grafik *real-time* (`Stage 0 • Standby`).
+   >
+   > **Status: `TAHAP PENGEMBANGAN AKTIF` — Belum Sepenuhnya Optimal.** Kalibrasi probabilitas pada kondisi pasar yang cepat berubah (*choppy / high-volatility*) masih terus disempurnakan dan akurasi sinyal di pasar riil masih dalam fase observasi.
+
+2. **`CAUSAL BACKTEST` — Simulator Audit Historis & Analitik**
+
+   > Menguji perilaku model dan aturan *exit* **`4-Stage OMS`** secara kausal *bar-by-bar* (`t` tutup → masuk di *Open* `t+1`) dengan memperhitungkan *spread*, *slippage*, dan biaya transaksi, lengkap dengan grafik saldo/*drawdown*, rincian bulanan, jurnal trade, serta **TradingView Inspector**.
+   >
+   > **Status: `FUNGSI RISET & EVALUASI` — Terus Disempurnakan.** Sensitivitas hasil terhadap perbedaan rezim tahun (`2023–2025` vs `2026`) serta penyetelan parameter *exit* masih terus diaudit dan disempurnakan secara bertahap.
+
+3. **`LIVE TRADING 24/7 AUTONOMOUS` — Eksekusi Otomatis MetaTrader 5 *(Eksperimental)***
+
+   > Menghubungkan gerbang keputusan *Dual-Brain AI* langsung ke pengiriman order otonom MetaTrader 5 lengkap dengan pengunci konfigurasi, proteksi harian/mingguan, *news/rollover gate*, dan *Weekend Shield*.
+   >
+   > **Status: `TAHAP AWAL PENGEMBANGAN` — Sangat Eksperimental.** Fitur otonom ini **masih membutuhkan banyak pengembangan lebih lanjut, optimalisasi kestabilan inferensi, serta uji coba *forward test* jangka panjang** sebelum layak berjalan otonom. **Dilarang dijalankan tanpa pengawasan pada akun dana riil.**
 
 > [!WARNING]
-> **DISCLAIMER & CATATAN PENTING**
-> - **Status Masih Riset:** Proyek ini **belum lulus seluruh syarat produksi penuh** *(evaluasi historis lihat [`reports/pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json))*.
-> - **Bukan Nasihat Keuangan:** Semua sinyal AI, kode, dan hasil backtest hanya untuk riset/edukasi, bukan rekomendasi investasi.
-> - **Wajib Coba di Akun Demo:** Trading emas berisiko tinggi dan hasil masa lalu tidak menjamin hasil masa depan. Selalu uji di **Akun Demo** terlebih dahulu.
-> - **Keamanan Pribadi:** Segera ganti PIN/password bawaan dan simpan data rahasia (API, Telegram, Database) hanya di file `.env` lokal Anda.
+> **CATATAN KETIDAKOPTIMALAN, BUG & DISCLAIMER RISIKO**
+> - **Wajar Selama Tahap Riset & Uji Coba:** Karena proyek masih aktif dikembangkan, **performa model yang belum optimal, inkonsistensi hasil antar periode pasar, perubahan perilaku setelah pembaruan kode, serta kemunculan bug pada aplikasi maupun pipeline model adalah hal yang wajar** dan terus diperbaiki secara bertahap.
+> - **Belum Lulus Syarat Produksi:** Audit ilmiah internal masih berstatus belum memenuhi seluruh gerbang kelayakan produksi penuh *(lihat [`reports/pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json))*.
+> - **Wajib Akun Demo & Bukan Nasihat Keuangan:** Semua fitur, sinyal AI, dan simulasi bersifat riset/edukasi, bukan rekomendasi investasi. Uji selalu di **Akun Demo MT5** dan simpan kredensial/PIN pribadi hanya di file `.env` lokal Anda.
 
 ---
 
