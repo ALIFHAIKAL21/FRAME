@@ -81,9 +81,16 @@ class MetricsPanel(QWidget):
         layout.addWidget(self.card_trades)
 
     def update_metrics(self, data: Dict[str, Any]):
-        # 1. Realtime Saldo & Equity
-        bal = float(data.get('live_balance', data.get('cash', 250.0)))
-        eq = float(data.get('live_equity', data.get('min_equity', bal)))
+        # 1. Balance & Equity (Live Trader uses live_balance/live_equity; Backtest uses final_equity)
+        if 'live_balance' in data or 'cash' in data:
+            self.card_balance.lbl_title.setText("LIVE SALDO")
+            bal = float(data.get('live_balance', data.get('cash', 250.0)))
+            eq = float(data.get('live_equity', bal))
+        else:
+            self.card_balance.lbl_title.setText("FINAL SALDO")
+            bal = float(data.get('final_equity', data.get('initial_capital', 250.0)))
+            eq = bal
+
         if abs(eq - bal) >= 0.05:
             self.card_balance.set_value(f"${bal:,.2f} (${eq:,.2f})", "#00e676")
         else:

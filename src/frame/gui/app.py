@@ -15,7 +15,7 @@ try:
         QTableWidgetItem, QHeaderView, QSplitter, QFrame, QProgressBar, 
         QPlainTextEdit, QMessageBox, QFileDialog, QDoubleSpinBox, QDialog
     )
-    from PySide6.QtCore import Qt, QTimer, QLocale
+    from PySide6.QtCore import Qt, QTimer, QLocale, Signal
     from PySide6.QtGui import QFont, QColor
 except ImportError:
     from PyQt6.QtWidgets import (
@@ -24,7 +24,7 @@ except ImportError:
         QTableWidgetItem, QHeaderView, QSplitter, QFrame, QProgressBar, 
         QPlainTextEdit, QMessageBox, QFileDialog, QDoubleSpinBox, QDialog
     )
-    from PyQt6.QtCore import Qt, QTimer, QLocale
+    from PyQt6.QtCore import Qt, QTimer, QLocale, pyqtSignal as Signal
     from PyQt6.QtGui import QFont, QColor
 
 from src.frame.gui.styles import QSS_STYLE
@@ -41,6 +41,8 @@ ALL_MONTHS_CHRONO = [
 ALL_MONTHS_REVERSE = list(reversed(ALL_MONTHS_CHRONO))
 
 class MainWindow(QMainWindow):
+    _async_log_signal = Signal(str)
+
     def __init__(self, operator_user: Optional[Dict[str, Any]] = None):
         super().__init__()
         self.operator_user = operator_user or {
@@ -57,6 +59,7 @@ class MainWindow(QMainWindow):
         self.live_win = None
 
         self._init_ui()
+        self._async_log_signal.connect(self._log)
 
     def _init_ui(self):
         central_widget = QWidget()
@@ -615,29 +618,48 @@ class MainWindow(QMainWindow):
         self.lbl_status.setText("Audit Execution Completed.")
 
         # Update Metrics
-        self.metrics_panel.update_metrics(data)
+        try:
+            self.metrics_panel.update_metrics(data)
+        except Exception as e:
+            self._log(f"[UI ERROR] MetricsPanel update failed: {e}")
 
         # Update Chart Canvas
-        self.chart_canvas.plot_results(data)
+        try:
+            self.chart_canvas.plot_results(data)
+        except Exception as e:
+            self._log(f"[UI ERROR] Performance Analytics chart failed: {e}")
 
         # Update TradingView Inspector
         if hasattr(self, 'tradingview_widget'):
-            self.tradingview_widget.load_data(data.get('df_candles'), data.get('trades', []))
+            try:
+                self.tradingview_widget.load_data(data.get('df_candles'), data.get('trades', []))
+            except Exception as e:
+                self._log(f"[UI ERROR] TradingView Inspector load failed: {e}")
 
         # Update Monthly Table
-        self._populate_monthly_table(data.get('monthly', []))
+        try:
+            self._populate_monthly_table(data.get('monthly', []))
+        except Exception as e:
+            self._log(f"[UI ERROR] Monthly Breakdown populate failed: {e}")
 
         # Update Trade Journal Table
-        self._populate_trade_table(data.get('trades', []))
-
-        # Record simulation run into Unified Audit Database
         try:
-            from src.frame.live.db_audit import TradeAuditDB
-            db = TradeAuditDB()
-            run_id = db.record_simulation_run(data)
-            self._log(f"[DB AUDIT] Recorded simulation run to database (Run #{run_id})")
+            self._populate_trade_table(data.get('trades', []))
         except Exception as e:
-            self._log(f"[DB AUDIT] Notice: Could not record to DB: {e}")
+            self._log(f"[UI ERROR] Trade Journal populate failed: {e}")
+
+        # Record simulation run asynchronously so Neon PG never freezes UI thread
+        db_payload = {k: v for k, v in data.items() if k != 'df_candles'}
+        def _persist_run_async():
+            try:
+                from src.frame.live.db_audit import TradeAuditDB
+                db = TradeAuditDB()
+                run_id = db.record_simulation_run(db_payload)
+                self._async_log_signal.emit(f"[DB AUDIT] Recorded simulation run to database (Run #{run_id})")
+            except Exception as e:
+                self._async_log_signal.emit(f"[DB AUDIT] Notice: Could not record to DB: {e}")
+        import threading
+        threading.Thread(target=_persist_run_async, daemon=True).start()
 
     def _on_worker_error(self, err_msg: str):
         self.btn_run.setEnabled(True)
@@ -663,11 +685,13 @@ class MainWindow(QMainWindow):
             self.tradingview_widget.combo_filter.setCurrentIndex(0)
             self.tradingview_widget.combo_filter.blockSignals(False)
 
-            # Select month
+            # Select month and refresh filtered list cleanly even if month unchanged
             m_idx = self.tradingview_widget.combo_month.findText(t_month)
             if m_idx >= 0:
-                self.tradingview_widget.combo_month.setCurrentIndex(m_idx)
-                # Find trade in filtered_trades
+                if self.tradingview_widget.combo_month.currentIndex() != m_idx:
+                    self.tradingview_widget.combo_month.setCurrentIndex(m_idx)
+                else:
+                    self.tradingview_widget._apply_filter()
                 for i, t in enumerate(self.tradingview_widget.filtered_trades):
                     if t.get('time') == t_time:
                         self.tradingview_widget.combo_trade.setCurrentIndex(i + 1)

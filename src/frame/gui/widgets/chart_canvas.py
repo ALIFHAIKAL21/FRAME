@@ -52,10 +52,11 @@ class ChartCanvas(QWidget):
         initial_cap = data.get('initial_capital', 500.0)
         is_dual = data.get('dual_mode', False)
 
-        if not eq_curve or len(eq_curve) < 2:
+        if eq_curve is None or len(eq_curve) < 2:
             return
 
-        dates = pd.to_datetime(date_strs)
+        # Normalize mixed ISO / timezone timestamp strings cleanly for Matplotlib
+        dates = pd.to_datetime(date_strs, format="mixed", utc=True).tz_convert(None)
 
         # -------------------------------------------------------------
         # 1. Main Equity Plot

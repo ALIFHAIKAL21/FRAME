@@ -60,6 +60,11 @@ from src.frame.constants import (
     TAU_BASE, UNCERTAINTY_MARGIN
 )
 
+
+def _iso_utc(ts_val: Any) -> str:
+    """Format any timestamp consistently as ISO-8601 UTC string (YYYY-MM-DDTHH:MM:SSZ)."""
+    return pd.to_datetime(ts_val, format="mixed", utc=True).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 class BacktestWorker(QThread):
     progress = Signal(int, str)
     log_message = Signal(str)
@@ -573,13 +578,15 @@ class BacktestWorker(QThread):
                             daily_losses += 1
                             last_loss_dir = d
 
+                        entry_iso = _iso_utc(open_trade['entry_ts'])
+                        exit_iso = _iso_utc(current_ts)
                         trades.append({
-                            'time': str(open_trade['entry_ts']),
-                            'month': str(open_trade['entry_ts'])[:7],
+                            'time': entry_iso,
+                            'month': entry_iso[:7],
                             'dir': d,
                             'entry': ep,
                             'exit': exit_price,
-                            'exit_time': str(current_ts),
+                            'exit_time': exit_iso,
                             'bars_held': int(bars_held),
                             'conf': float(round(float(open_trade['conf']) * 100, 1)),
                             'sl_dist': float(sl_dist),
@@ -974,7 +981,7 @@ class BacktestWorker(QThread):
                 'max_drawdown': round(max_dd, 2),
                 'min_equity': round(min_eq, 2),
                 'equity_curve': primary_curve,
-                'equity_dates': [str(t) for t in equity_ts],
+                'equity_dates': [_iso_utc(t) for t in equity_ts],
                 'trades': trades,
                 'monthly': monthly,
                 'df_candles': df[['timestamp_utc', 'open', 'high', 'low', 'close', 'volume', 'ema50', 'ema200']],
@@ -1337,14 +1344,24 @@ class BacktestWorker(QThread):
 
             self.progress.emit(92, "Merging Baseline Anchor & Scalper Streams...")
 
-            # 4. Merge All Trades chronologically
+            # 4. Merge All Trades with uniform UTC ISO timestamps & chronological sort
             all_trades = []
             for tr in base_trades:
-                all_trades.append({**tr, 'source': 'MOMENT1_BASELINE'})
+                norm_tr = {**tr, 'source': 'MOMENT1_BASELINE'}
+                norm_tr['time'] = _iso_utc(norm_tr['time'])
+                norm_tr['month'] = norm_tr['time'][:7]
+                if norm_tr.get('exit_time'):
+                    norm_tr['exit_time'] = _iso_utc(norm_tr['exit_time'])
+                all_trades.append(norm_tr)
             for tr in scalp_trades:
-                all_trades.append(tr)
+                norm_tr = dict(tr)
+                norm_tr['time'] = _iso_utc(norm_tr['time'])
+                norm_tr['month'] = norm_tr['time'][:7]
+                if norm_tr.get('exit_time'):
+                    norm_tr['exit_time'] = _iso_utc(norm_tr['exit_time'])
+                all_trades.append(norm_tr)
 
-            all_trades = sorted(all_trades, key=lambda x: str(x['time']))
+            all_trades = sorted(all_trades, key=lambda x: x['time'])
 
             # 5. Recompute Running Equity Curves
             is_dynamic = (self.sizing_mode in ["dynamic", "dual"])
@@ -1352,7 +1369,7 @@ class BacktestWorker(QThread):
             eq_flat = float(self.capital)
             curve_dyn = [eq_dyn]
             curve_flat = [eq_flat]
-            equity_ts = [all_trades[0]['time'] if all_trades else "2026-01-01"]
+            equity_ts = [all_trades[0]['time'] if all_trades else "2026-01-01T00:00:00Z"]
 
             for tr in all_trades:
                 pnl_d = tr.get('pnl_dyn', tr.get('pnl', 0.0))
@@ -1364,7 +1381,7 @@ class BacktestWorker(QThread):
                 tr['equity_flat'] = eq_flat
                 curve_dyn.append(eq_dyn)
                 curve_flat.append(eq_flat)
-                equity_ts.append(tr['time'])
+                equity_ts.append(tr.get('exit_time') or tr['time'])
 
             primary_curve = curve_dyn if is_dynamic else curve_flat
             net_pnl = round(primary_curve[-1] - self.capital, 2)

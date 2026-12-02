@@ -19,6 +19,11 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .tradingview_template import get_tradingview_html
 
+
+def _parse_utc_epoch(ts_val: Any) -> int:
+    """Convert any timestamp string/Timestamp cleanly to integer UTC epoch seconds."""
+    return int(pd.to_datetime(ts_val, format="mixed", utc=True).timestamp())
+
 class TradingViewChartWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -79,19 +84,19 @@ class TradingViewChartWidget(QWidget):
         """)
         cmd_layout = QHBoxLayout(cmd_frame)
         cmd_layout.setContentsMargins(4, 2, 4, 2)
-        cmd_layout.setSpacing(6)
+        cmd_layout.setSpacing(4)
 
         # Month Selector
         cmd_layout.addWidget(QLabel("Month:"))
         self.combo_month = QComboBox()
-        self.combo_month.setMinimumWidth(95)
+        self.combo_month.setFixedWidth(86)
         self.combo_month.currentIndexChanged.connect(self._on_month_changed)
         cmd_layout.addWidget(self.combo_month)
 
         # Filter Selector
         cmd_layout.addWidget(QLabel("Filter:"))
         self.combo_filter = QComboBox()
-        self.combo_filter.setMinimumWidth(115)
+        self.combo_filter.setFixedWidth(108)
         self.combo_filter.addItems([
             "All Outcomes",
             "Wins Only (+PnL)",
@@ -105,16 +110,20 @@ class TradingViewChartWidget(QWidget):
 
         # Prev / Next Controls
         self.btn_prev = QPushButton("◀")
+        self.btn_prev.setFixedWidth(26)
         self.btn_prev.setToolTip("Previous Trade (Left Arrow / A)")
         self.btn_prev.clicked.connect(self._on_prev_trade)
         cmd_layout.addWidget(self.btn_prev)
 
         self.combo_trade = QComboBox()
-        self.combo_trade.setMinimumWidth(260)
+        self.combo_trade.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_trade.setMinimumContentsLength(28)
+        self.combo_trade.setMinimumWidth(240)
         self.combo_trade.currentIndexChanged.connect(self._on_trade_selected)
-        cmd_layout.addWidget(self.combo_trade)
+        cmd_layout.addWidget(self.combo_trade, stretch=1)
 
         self.btn_next = QPushButton("▶")
+        self.btn_next.setFixedWidth(26)
         self.btn_next.setToolTip("Next Trade (Right Arrow / D)")
         self.btn_next.clicked.connect(self._on_next_trade)
         cmd_layout.addWidget(self.btn_next)
@@ -123,33 +132,33 @@ class TradingViewChartWidget(QWidget):
         cmd_layout.addWidget(self._make_v_sep())
 
         # Clean Toggles (All default to clean state!)
-        self.chk_lines = QCheckBox("SL/TP Lines")
+        self.chk_lines = QCheckBox("SL/TP")
+        self.chk_lines.setToolTip("Show Entry, SL, TP, BE Price Lines")
         self.chk_lines.setChecked(True)
         self.chk_lines.stateChanged.connect(self._render_current_view)
         cmd_layout.addWidget(self.chk_lines)
 
-        self.chk_all_trades = QCheckBox("Other Trades")
+        self.chk_all_trades = QCheckBox("Others")
         self.chk_all_trades.setChecked(False)  # OFF by default to eliminate clutter!
         self.chk_all_trades.setToolTip("Show background trades as subtle dots without text")
         self.chk_all_trades.stateChanged.connect(self._render_current_view)
         cmd_layout.addWidget(self.chk_all_trades)
 
-        self.chk_ema200 = QCheckBox("EMA 200")
+        self.chk_ema200 = QCheckBox("EMA200")
         self.chk_ema200.setChecked(False)  # OFF by default for clean candles
         self.chk_ema200.stateChanged.connect(self._render_current_view)
         cmd_layout.addWidget(self.chk_ema200)
 
-        self.chk_ema50 = QCheckBox("EMA 50")
+        self.chk_ema50 = QCheckBox("EMA50")
         self.chk_ema50.setChecked(False)
         self.chk_ema50.stateChanged.connect(self._render_current_view)
         cmd_layout.addWidget(self.chk_ema50)
 
-        self.chk_vol = QCheckBox("Volume")
+        self.chk_vol = QCheckBox("Vol")
+        self.chk_vol.setToolTip("Show Volume Histogram")
         self.chk_vol.setChecked(False)  # OFF by default so vertical scale is 100% price
         self.chk_vol.stateChanged.connect(self._render_current_view)
         cmd_layout.addWidget(self.chk_vol)
-
-        cmd_layout.addStretch()
 
         # Action Buttons
         self.btn_fit = QPushButton("🔍 Fit")
@@ -157,7 +166,7 @@ class TradingViewChartWidget(QWidget):
         self.btn_fit.clicked.connect(self._fit_content)
         cmd_layout.addWidget(self.btn_fit)
 
-        self.btn_snap = QPushButton("📸 Snapshot")
+        self.btn_snap = QPushButton("📸 Snap")
         self.btn_snap.setToolTip("Copy Chart Screenshot to Clipboard & Save to reports/img")
         self.btn_snap.clicked.connect(self._take_snapshot)
         cmd_layout.addWidget(self.btn_snap)
@@ -443,7 +452,7 @@ class TradingViewChartWidget(QWidget):
                 if self.selected_trade and t.get('time') == self.selected_trade.get('time'):
                     continue
                 try:
-                    t_time = int(pd.to_datetime(t.get('time')).timestamp())
+                    t_time = _parse_utc_epoch(t.get('time'))
                     d = t.get('dir', '')
                     markers.append({
                         'time': t_time,
@@ -466,7 +475,7 @@ class TradingViewChartWidget(QWidget):
 
             try:
                 # 1. Entry Marker
-                t_time = int(pd.to_datetime(t.get('time')).timestamp())
+                t_time = _parse_utc_epoch(t.get('time'))
                 entry_color = '#00e676' if d == "BUY" else '#ff5252'
                 markers.append({
                     'time': t_time,
@@ -479,7 +488,7 @@ class TradingViewChartWidget(QWidget):
 
                 # 2. Exit Marker (at exit candle)
                 if t.get('exit_time'):
-                    exit_ts = int(pd.to_datetime(t.get('exit_time')).timestamp())
+                    exit_ts = _parse_utc_epoch(t.get('exit_time'))
                     exit_color = '#00e676' if pnl >= 0 else '#ff5252'
                     markers.append({
                         'time': exit_ts,
@@ -503,7 +512,7 @@ class TradingViewChartWidget(QWidget):
 
         if self.selected_trade:
             try:
-                focus_ts = int(pd.to_datetime(self.selected_trade.get('time')).timestamp())
+                focus_ts = _parse_utc_epoch(self.selected_trade.get('time'))
             except Exception:
                 focus_ts = 0
 
