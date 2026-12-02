@@ -36,6 +36,7 @@
 - **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
 - **Riset Machine Learning — AI (Bagian II):** [2. Arsitektur & Algoritma AI](#2-arsitektur-dan-algoritma-ai) · [2.1 MOMENT + LoRA](#21-model-1-moment-1-large-dan-lora-penentu-arah) · [2.2 Micro-BiMamba4TS](#22-model-2-micro-bimamba4ts-ssm-pendeteksi-jebakan) · [2.3 Loss & Training](#23-fungsi-loss-dan-algoritma-training) · [2.4 Consensus Gate](#24-algoritma-konsensus-dual-brain-fusion-gate)
 - **Riset Machine Learning — Training (Bagian II):** [3. Pelatihan Model AI](#3-pelatihan-model-ai) · [3.1 Proses Training](#31-proses-training-kedua-model) · [3.2 Hasil & Checkpoint Score](#32-hasil-training-dan-skor-checkpoint)
+- **Riset Machine Learning — Pengujian (Bagian II):** [4. Pengujian & Evaluasi Sistem](#4-pengujian--evaluasi-sistem) · [4.1 Backtest Modal 250 USD](#41-simulasi-backtest-causal-modal-250-usd) · [4.2 Pengujian Pasar Riil](#42-pengujian-pasar-riil-status-masa-uji-coba)
 
 ---
 
@@ -226,7 +227,7 @@ Data harga emas **dilarang diacak (*random split*)**. Mengacak bar waktu memboco
 | **Fold 1** | **`54,756`** bar (`2018–2022`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,733`** bar (`2023`) |
 | **Fold 2** | **`66,537`** bar (`2018–2023`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,823`** bar (`2024`) |
 | **Fold 3** | **`78,408`** bar (`2018–2024`) | **`64`** bar (`16 + 48`, `32 jam`) | **`11,736`** bar (`2025`) |
-| **Fold 4 *(Final)*** | **`90,192`** bar (`2018–2025`) | **`64`** bar (`16 + 48`, `32 jam`) | **`8,617`** bar (`2026` s/d Mei) |
+| **Fold 4 *(Final)*** | **`90,192`** bar (`2018–2025`) | **`64`** bar (`16 + 48`, `32 jam`) | **`8,617`** bar (`2026` s/d Okt) |
 
 ---
 
@@ -327,3 +328,46 @@ Grafik perbandingan evolusi checkpoint dan skor validasi kedua model di bawah di
 | :--- | :--- | :--- | :--- |
 | **[`moment_fold4.pt`](checkpoints/pwf_cv_2018/moment_fold4.pt)** (`MOMENT`) | **Epoch `7`** · Val Loss **`1.1179`** | • **Composite Score:** **`0.30974`** *(naik dari `0.2845` versi standalone & `0.2928` 15ch sebelumnya)*<br>• **Macro F1 / Acc / DirAcc:** **`0.2573`** / `27.18%` / `41.20%`<br>• **Per-Class F1:** `SELL_2R` **`0.354`**, `BUY_2R` **`0.308`**, `HOLD` `0.278`, `SELL_1R` `0.188`, `BUY_1R` `0.160` | Skor akurasi mentah `5` kelas (~`27%`) memang ketat di pasar emas ber-*noise*, tetapi *recall* tertinggi muncul pada target ekspansi **`BUY_2R` (`52.2%`)** & **`SELL_2R` (`51.2%`)** — karena itu wajib disaring `Confidence Gate` & veto `Mamba`. |
 | **[`mamba_fold4.pt`](checkpoints/pwf_cv_2018/mamba_fold4.pt)** (`BiMamba4TS`) | **Epoch `4`** · Val Loss **`0.02475`** | • **ROC-AUC `2026` OOS:** **`0.8064`** (*Bull Trap*) & **`0.8207`** (*Bear Trap*)<br>• **Skor Rata-Rata Trap vs Normal:** **`0.353`** vs `0.182` (*Bull*) · **`0.345`** vs `0.177` (*Bear*) | Dengan hanya `310K` parameter, model memisahkan candle pancingan hampir **`~1.95×`** lebih tinggi daripada bar normal, tepat berada di sekitar ambang veto **`0.35`**. |
+
+---
+
+## 4. PENGUJIAN & EVALUASI SISTEM
+
+> **Inti Cepat:** Pada simulasi *backtest* historis satu skenario (**modal `$250`, `0.01` lot flat, Januari–Oktober `2026` OOS**) menggunakan mesin *Causal Bar-by-Bar*, sistem mencetak **`87` transaksi** (`53` menang / `34` kalah, *Win Rate* **`60.92%`**, *Profit Factor* **`2.72`**, Net **`+$800.44`**, *Max Drawdown* **`8.82%`**). Namun hasil ini **belum mewakili seluruh rezim tahun sebelumnya** (`2023–2025` lebih berat) dan **pengujian pada pasar riil (*live*) masih dalam tahap uji coba awal**.
+
+### 4.1 Simulasi Backtest Causal (Modal 250 USD)
+
+Pengujian historis dijalankan menggunakan mesin simulasi [`BacktestWorker`](src/frame/gui/worker.py) dengan metode **`Causal Bar-by-Bar Event-Driven Simulation`** pada data *out-of-sample* `2026` (`8,665` bar M30, model AI dilatih hanya hingga akhir `2025`):
+
+| Aspek Pengujian | Aturan & Parameter Skenario di Kode |
+| :--- | :--- |
+| **Metode Eksekusi (*Zero Lookahead*)** | Sinyal dievaluasi saat bar `t` tutup, order masuk di **harga Open bar `t+1`**. Jika dalam 1 bar harga menyentuh batas SL dan TP sekaligus, diselesaikan berdasar jarak terdekat ke harga *Open* (`dist_tp < dist_sl`), serta batas *Margin Call Stop-Out* `50%` (leverage `1:100`) dicek memakai harga ekstrem *High/Low* bar. |
+| **Modal, Lot & Biaya Nyata** | Modal awal **`$250.00`**, ukuran tetap **`0.01` lot flat** *(tanpa martingale/compounding)*. Harga isi order digeser **spread `3.5` pips + slippage `1.0` pip**, lalu tiap trade tetap dipotong friksi **`$0.17`** per `0.01` lot ([`constants.py`](src/frame/constants.py)). |
+| **Filter Risiko & `4-Stage OMS`** | Maksimal **`1` posisi aktif**, batas `2` trade/hari & `2` rugi/hari (*daily circuit breaker*), larangan re-entry arah rugi di hari sama, selaras tren `EMA200` + batas `EMA50`, *blackout* berita/rollover/pra-London (`07:00–08:30 UTC`), **Weekend Shield** (Jumat tutup `20:00 UTC`), SL awal `clip(1.5×ATR, $8, $25)`, TP adaptif (`1.0R / 1.8R / 2.7R`), *Risk Reducer* (`+0.75R → -0.15R`), *Smart Ratchet* (`+1.2R → +0.5R`), *Trailing* (`+1.5R`), *Stale Decay* (`-0.45R`), & batas waktu `6` jam (`12` bar). |
+
+Grafik kurva saldo, konsistensi bulanan, serta rincian hasil keluar (`TP` vs `OMS` vs `SL`) direproduksi langsung dari simulasi proyek oleh [`scripts/generate_backtest_chart.py`](scripts/generate_backtest_chart.py):
+
+<div align="center">
+  <img src="assets/backtest_250_scenario.png" alt="Causal Backtest Simulation — $250 Capital 0.01 Lot Flat (2026 OOS)" width="920" />
+</div>
+
+| Metrik Simulasi (`Jan–Okt 2026`) | Nilai Aktual | Rincian Tebakan Keluar (`87` Trade: `34 BUY` · `53 SELL`) |
+| :--- | :--- | :--- |
+| **Saldo Awal → Akhir** | **`$250.00` → `$1,050.44`** *(Net **`+$800.44`**, Return `+320.2%`)* | • **Hit Take Profit Penuh (`36` Trade):** `28` di `+1.0R`, `5` di `+1.8R`, `3` di `+2.7R` (`100%` menang) |
+| **Menang / Kalah (*Win Rate*)** | **`53` Menang / `34` Kalah** (**`60.92%`**) · `10/10` bulan hijau | • **Protected Stop (`18` Trade):** `9` untung (*Ratchet/Trailing*), `9` rugi tipis (`-0.15R`) |
+| **Rata-Rata Menang / Rugi** | **`+$23.89`** vs **`-$13.70`** | • **Time Barrier `6` Jam (`8` Trade):** `8` ditutup untung |
+| **Profit Factor & Max DD** | **PF `2.72`** · **Max Drawdown `8.82%`** *(titik terendah `$250.00`)* | • **Stale Decay (`9` Trade) & SL Penuh (`16` Trade):** `9` rugi dipangkas (`-0.45R`), `16` rugi penuh (`-1.0R`) |
+
+> **Catatan Transparansi & Batasan Evaluasi (*Tanpa Overclaim*):**
+> 1. **Sensitif Rezim Pasar (`Multi-Year` Lebih Berat):** Saat skenario persis sama (`$250`, `0.01` lot flat) diuji penuh pada **`2023–2026` (`167` trade)**, performa turun lebih moderat (*Win Rate* `53.89%`, PF `2.04`, Net `+$914.05`) dengan **Max Drawdown `30.67%`** — saldo sempat menyentuh **`$195.72`** di `2025` sebelum pulih oleh tren kuat `2026`.
+> 2. **Pengaruh Penyetelan Aturan Exit (`F3/F4/F5`):** Meski bobot model AI Fold 4 bersih *out-of-sample* (`train 2018–2025`), parameter aturan *exit* OMS di `BacktestWorker` disetel terhadap perilaku tahun `2026`. Pada laporan audit terpisah ([`pwf_cv_dual_brain_2018_report.json`](reports/pwf_cv_dual_brain_2018_report.json) & [`pwf_cv_dual_brain_report.json`](reports/pwf_cv_dual_brain_report.json)), sistem masih berstatus **belum lulus seluruh syarat ilmiah produksi (`all_gates_passed: false`)**.
+
+---
+
+### 4.2 Pengujian Pasar Riil (Status Masa Uji Coba)
+
+| Aspek Evaluasi *Real-Time* | Status Saat Ini |
+| :--- | :--- |
+| **Status Sistem di Pasar Riil** | **Dalam Masa Pengujian & Uji Coba (*Forward Test / MT5 Demo*)** — belum tersedia catatan performa statistik *live trading* jangka panjang. |
+| **Data Eksekusi Tercatat** | Tabel `live_trades` pada database audit lokal (`data/flowdev_trade_audit.db`) masih berisi **`0` transaksi tertutup**, sehingga rasio benar/salah (`TP/SL`) di pasar *real-time* **belum dapat diklaim**. |
+| **Kesiapan Infrastruktur *Logging*** | Mesin *live* ([`agent.py`](src/frame/live/agent.py), [`paper_broker.py`](src/frame/live/paper_broker.py), [`mt5_dispatcher.py`](src/frame/live/mt5_dispatcher.py), [`db_audit.py`](src/frame/live/db_audit.py)) sudah siap mencatat setiap sinyal, *slippage* nyata, dan hasil `TP/SL` otomatis saat dijalankan pada **Akun Demo / Live MetaTrader 5**. |
