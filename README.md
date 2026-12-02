@@ -31,22 +31,13 @@
 ---
 
 ### Navigasi Cepat
-- **Gambaran & Tampilan:** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output) · [Tampilan Aplikasi](#tampilan-aplikasi-desktop-cockpit)
-- **Panduan Pakai:** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
+- **Tampilan Aplikasi:** [Tampilan Desktop Cockpit](#tampilan-aplikasi-desktop-cockpit)
+- **Panduan Pakai (Bagian I):** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
+- **Gambaran Utama ML (Bagian II):** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output)
 - **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
 - **Riset Machine Learning — AI (Bagian II):** [2. Arsitektur & Algoritma AI](#2-arsitektur-dan-algoritma-ai) · [2.1 MOMENT + LoRA](#21-model-1-moment-1-large-dan-lora-penentu-arah) · [2.2 Micro-BiMamba4TS](#22-model-2-micro-bimamba4ts-ssm-pendeteksi-jebakan) · [2.3 Loss & Training](#23-fungsi-loss-dan-algoritma-training) · [2.4 Consensus Gate](#24-algoritma-konsensus-dual-brain-fusion-gate)
 - **Riset Machine Learning — Training (Bagian II):** [3. Pelatihan Model AI](#3-pelatihan-model-ai) · [3.1 Proses Training](#31-proses-training-kedua-model) · [3.2 Hasil & Checkpoint Score](#32-hasil-training-dan-skor-checkpoint)
 - **Riset Machine Learning — Pengujian (Bagian II):** [4. Pengujian & Evaluasi Sistem](#4-pengujian--evaluasi-sistem) · [4.1 Backtest Modal 250 USD](#41-simulasi-backtest-causal-modal-250-usd) · [4.2 Pengujian Pasar Riil](#42-pengujian-pasar-riil-status-masa-uji-coba)
-
----
-
-## Gambaran Utama Sistem (Input → Proses → Output)
-
-Flowchart pembuka ini merangkum bagaimana data pasar emas masuk ke **2 model AI berbeda tugas**, disaring keamanannya, lalu menghasilkan keputusan akhir: **Kirim Order ke MT5** atau **Tunggu (`HOLD`)**.
-
-<div align="center">
-  <img src="assets/pipeline_utama.png" alt="FRAME — Flowchart Utama Sistem (Input -> Proses -> Output)" width="940" />
-</div>
 
 ---
 
@@ -140,6 +131,16 @@ Jalankan [`START_DESKTOP_COCKPIT.bat`](START_DESKTOP_COCKPIT.bat) (atau `.venv\S
 ---
 
 # BAGIAN II — DOKUMENTASI MACHINE LEARNING
+
+## Gambaran Utama Sistem (Input → Proses → Output)
+
+Flowchart pembuka ini merangkum bagaimana data pasar emas masuk ke **2 model AI berbeda tugas**, disaring keamanannya, lalu menghasilkan keputusan akhir: **Kirim Order ke MT5** atau **Tunggu (`HOLD`)**.
+
+<div align="center">
+  <img src="assets/pipeline_utama.png" alt="FRAME — Flowchart Utama Sistem (Input -> Proses -> Output)" width="940" />
+</div>
+
+---
 
 Seluruh data bersih, fitur, label target, diagram alur data, dan empat grafik empiris pada bagian ini direproduksi dari data mentah proyek melalui satu skrip terpadu: [`scripts/build_dataset_and_research_audit.py`](scripts/build_dataset_and_research_audit.py).
 
