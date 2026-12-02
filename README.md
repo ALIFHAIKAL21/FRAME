@@ -31,7 +31,7 @@
 ---
 
 ### Navigasi Cepat
-- **Tampilan Aplikasi:** [Tampilan Desktop Cockpit](#tampilan-aplikasi-desktop-cockpit)
+- **Showcase Software:** [Cockpit Utama](#showcase-software) · [A. Hasil Simulasi Backtest](#a-hasil-simulasi-backtest-modal-250-usd) · [B. Pengujian Pasar Riil](#b-pengujian-pasar-riil-live-mt5)
 - **Panduan Pakai (Bagian I):** [1. Cara Install & Syarat MT5](#1-cara-install--syarat-wajib) · [2. Cara Pakai Aplikasi](#2-cara-pakai-aplikasi-desktop-cockpit)
 - **Gambaran Utama ML (Bagian II):** [Flowchart Utama Sistem](#gambaran-utama-sistem-input--proses--output)
 - **Riset Machine Learning — Dataset (Bagian II):** [1. Dataset](#1-dataset) · [1.1 Distribusi Data](#11-dataset--distribusi-data) · [1.2 Preprocessing & Normalisasi](#12-data-preprocessing-cleaning--normalisasi) · [1.3 Dataset Labeling](#13-dataset-labeling) · [1.4 Data Splitting (PWF-CV)](#14-data-splitting-train-validation-dan-test-pwf-cv)
@@ -43,11 +43,102 @@
 
 ## Showcase Software
 
+Aplikasi desktop **FRAME** menyatukan dua ruang kerja utama dalam satu jendela: **`LIVE TRADER`** untuk eksekusi MetaTrader 5 secara *real-time* dan **`CAUSAL BACKTEST`** untuk audit performa model pada data historis.
+
 <div align="center">
   <img src="assets/showcase.png" alt="FRAME Desktop Cockpit — Tab Live Trader & Panel Diagnosa AI" width="900" />
   <br />
-  <sub><b>Tab <code>LIVE TRADER</code>:</b> Menampilkan grafik real-time MT5, pengaturan modal & batas risiko di kiri, serta panel pantauan probabilitas <code>MOMENT</code> dan skor jebakan <code>Mamba</code> di kanan.</sub>
+  <sub><b>Antarmuka Utama (<code>LIVE TRADER</code>):</b> Panel kiri mengatur koneksi MT5, modal (<code>$250</code>), sizing lot, &amp; aturan <i>4-Stage OMS</i> terkunci; bagian tengah menampilkan grafik MT5 (<code>XAUUSD.vx</code>); panel kanan menampilkan probabilitas <code>MOMENT</code> (<code>HOLD 43.9% | BUY 19.2% | SELL 36.9%</code>) serta skor bahaya jebakan <code>Mamba</code> secara langsung.</sub>
 </div>
+
+---
+
+### A. Hasil Simulasi Backtest (Modal 250 USD)
+
+Ringkasan uji *backtest* langsung di dalam aplikasi (**`Dual-Mode Comparison`**, modal awal **`$250.00`**, strategi **`Medallion Dual-Stream`**, periode *out-of-sample* `Jan–Okt 2026`):
+
+| Ringkasan Performa Backtest (`2026`) | Nilai Aktual di Cockpit | Makna Singkat |
+| :--- | :--- | :--- |
+| **Total Transaksi & Akurasi** | **`127` Trade** (`71` Menang / `56` Kalah · **Win Rate `55.91%`**) | Lebih dari separuh eksekusi berakhir positif dengan rasio untung/rugi (**Profit Factor `2.22`**). |
+| **Flat `0.01` Lot vs Dynamic Compound** | **Flat:** **`$1,129.55`** (`+351.8%`, Max DD `13.7%`)<br>**Dynamic (Cap `0.04L`):** **`$2,809.08`** (`+$2,559.08` / `+1,023.6%`) | Dengan lot tetap tanpa bunga-berbunga, saldo tetap naik ~`4.5×`; dengan *compounding* terukur tumbuh menjadi **`$2,809.08`**. |
+| **Kontrol Risiko & Konsistensi** | **Max Drawdown `16.87%`** · **Lowest Dip `$240.64`** · **`10/10` bulan positif** | Penurunan saldo terendah terjaga tipis (`-$9.36` di bawah modal awal `$250`) dan tiap bulan mencatat profit bersih. |
+
+*(Catatan: Tangkapan ini memakai profil gabungan `Dual-Stream` + `Dynamic Compounding`; hasil murni model utama tanpa compounding (`$250 flat` → `$1,050.44`) dan batasan risetnya dibahas transparan di [Bab 4.1](#41-simulasi-backtest-causal-modal-250-usd).)*
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165741.png" alt="Performance Analytics — Kurva Saldo Flat vs Dynamic & Drawdown 2026" />
+      <br />
+      <sub><b>1. Performance Analytics:</b> Perbandingan pertumbuhan ekuitas <code>Flat 0.01L</code> (<code>$1,129.55</code>) vs <code>Dynamic Compounding</code> (<code>$2,809.08</code>) serta profil drawdown (<code>16.87%</code>).</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165732.png" alt="Monthly Breakdown — Performa Bulan ke Bulan Jan-Okt 2026" />
+      <br />
+      <sub><b>2. Monthly Breakdown:</b> Seluruh <code>10/10</code> bulan positif (mulai <code>+$23.85</code> pada April s/d <code>+$1,035.72</code> pada Februari), menumbuhkan modal awal <code>$250</code> ke <code>$2,809.08</code>.</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Lihat 4 Contoh Audit Candle per Transaksi (<code>TradingView Inspector</code>: Menang TP vs Proteksi OMS vs Stop Loss)</b></summary>
+<br />
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165620.png" alt="Audit Menang Max TP — SELL 0.04L +$69.28" />
+      <br />
+      <sub><b>Menang (<code>Max TP</code>):</b> <code>2026-10-01 16:00</code> · <code>SELL 0.04L</code> (<code>$4,178.12 → $4,160.63</code>) menghasilkan <b><code>+$69.28</code></b>.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165608.png" alt="Audit Menang Target TP — BUY 0.01L +$16.92" />
+      <br />
+      <sub><b>Menang (<code>Target TP</code>):</b> <code>2026-10-02 14:00</code> · <code>BUY 0.01L</code> (<code>$4,182.90 → $4,199.89</code>) menghasilkan <b><code>+$16.92</code></b>.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165558.png" alt="Audit Stale Decay Stop — SELL 0.04L -$38.64" />
+      <br />
+      <sub><b>Proteksi OMS (<code>Stale Decay Stop</code>):</b> <code>2026-10-01 19:30</code> · <code>SELL 0.04L</code> (<code>$4,166.76 → $4,176.25</code>) memotong rugi <b><code>-$38.64</code></b> sebelum menyentuh SL penuh (terbukti harga berbalik naik sesudahnya).</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165642.png" alt="Audit Stop Loss — BUY 0.01L -$9.36" />
+      <br />
+      <sub><b>Kalah Terukur (<code>Stop Loss</code>):</b> <code>2026-01-08 07:30</code> · <code>BUY 0.01L</code> (<code>$4,426.58 → $4,417.29</code>) membatasi rugi pada <b><code>-$9.36</code></b> sesuai batas risiko awal.</sub>
+    </td>
+  </tr>
+</table>
+</details>
+
+---
+
+### B. Pengujian Pasar Riil (Live MT5)
+
+Pada tab **`LIVE TRADER`**, model membaca feed asli MetaTrader 5 (**`ValetaxIntl-Live2 // XAUUSD.vx`**) untuk mengeluarkan sinyal lengkap dengan batas risiko secara *real-time*.
+
+| Status Uji Pasar Riil | Rincian Prediksi AI Terekam vs Realisasi Hasil |
+| :--- | :--- |
+| **Tangkapan Sinyal AI (*Real-Time*)** | Saat feed berada di `Bid $3,621.67 / Ask $3,622.00` (Spread `$0.33`, `ATR $10.97`), otak AI menangkap sinyal **`SELL (-2.7R)`** dengan keyakinan **`71.7%`** (`HOLD 14.9% | BUY 13.4%`) serta skor jebakan aman dari `Mamba` (`Bull Trap 12.5% | Bear Trap 34.4%`). |
+| **Rencana Level (`Entry Advisor`)** | Menetapkan area tunggu masuk **`$3,622.97 – $3,625.49`**, batas rugi **`SL $3,641.39`**, dan target untung **`TP $3,588.74`** pada kondisi `SMI +75.6 [Overbought]` di `Supply Zone [Premium]`. |
+| **Hasil Realisasi (`Prediksi vs Hasil`)** | **⏳ Menunggu Hasil (*Uji Coba Berjalan*)** — tangkapan perbandingan akhir (`Hit TP` atau `Hit SL`) akan ditambahkan tepat di samping bukti sinyal ini setelah perdagangan real-time selesai. |
+
+<table>
+  <tr>
+    <td width="60%" align="center">
+      <img src="assets/frame%20cockpit/Screenshot%202026-12-02%20165801.png" alt="Live MT5 Signal Capture — Prediksi AI SELL 71.7% Real-Time" />
+      <br />
+      <sub><b>1. Prediksi AI Real-Time (<code>LIVE MT5</code>):</b> Sinyal <code>SELL 71.7%</code> lengkap dengan garis zona masuk (<code>$3,622.97–$3,625.49</code>), <code>SL $3,641.39</code>, dan <code>TP $3,588.74</code>.</sub>
+    </td>
+    <td width="40%" align="center">
+      <b>2. Hasil Prediksi di Pasar Riil</b>
+      <br /><br />
+      ⏳ <b>Status: Sedang Berjalan (<i>Menunggu Hasil</i>)</b>
+      <br /><br />
+      <sub>Slot ini disiapkan khusus untuk bukti hasil akhir transaksi (<code>TP / SL</code> nyata pada MT5) guna membandingkan langsung akurasi prediksi AI di pasar <i>live</i> vs hasil aktual.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
