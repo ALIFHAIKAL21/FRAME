@@ -3,7 +3,7 @@
 <img src="assets/LOGO_UTAMA.jpg" alt="FRAME — Flowdev Recurrent Algorithmic Trade Engine" width="520" />
 
 # FRAME (FLOWDEV RECURENT ALGORITMIC TRADE ENGINE) 
-**PROYEK EXPERIMENTAL ALGORITMA MACHINE LEARNING UNTUK PASAR XAU/USD PADA M30** 
+*PROYEK EXPERIMENTAL ALGORITMA MACHINE LEARNING UNTUK PASAR XAU/USD PADA M30*
 
 **Aplikasi Desktop Trading & Riset AI (Dual-Model Deep Learning) untuk Emas XAU/USD (Timeframe 30 Menit)**
 
