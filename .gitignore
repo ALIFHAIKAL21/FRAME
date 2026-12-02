@@ -31,6 +31,19 @@ data/frame_instance.lock
 Thumbs.db
 scratch/
 
+# Local AI Agent Rules, Specs & Vibe-Coding Notes (keep local, do not push)
+AGENTS.md
+RESEARCH_SPECIFICATION.md
+MAMBA_SSM_INTEGRATION_SPECIFICATION.md
+log.md
+upgrade.md
+reports/log.md
+CLAUDE.md
+.agent/
+.agents/
+.claude/
+.cursor/
+
 # Heavy Tooling, Build Outputs & Deploy Archives (NEVER push to GitHub)
 .tools/
 build_tablet/
